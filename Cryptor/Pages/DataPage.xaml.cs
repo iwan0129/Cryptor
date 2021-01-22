@@ -39,7 +39,9 @@ namespace Cryptor.Pages
 
                 byte[] _data = Data.ToArray();
 
-                _data = EncryptBox?.IsChecked ?? false ? Encryption.Apply(_data, 0, _data.Length) : Encryption.Remove(_data, 0, _data.Length);
+                _data = EncryptBox?.IsChecked ?? false
+                    ? Encryption.Apply(_data, 0, _data.Length)
+                    : Encryption.Remove(_data, 0, _data.Length);
 
                 Data.Write(_data);
 
