@@ -37,13 +37,16 @@ namespace Cryptor.Pages
             {
                 Data.Value = data;
 
+                byte[] _data = Data.ToArray();
+
                 if (EncryptBox?.IsChecked ?? false)
                 {
-                    Data.Write(Encryption.Apply(Data.ToArray(), 0, Data.Length * 2));
+
+                    Data.Write(Encryption.Apply(_data, 0, _data.Length));
                 }
                 else
                 {
-                    Data.Write(Encryption.Remove(Data.ToArray(), 0, Data.Length * 2));
+                    Data.Write(Encryption.Remove(_data, 0, _data.Length));
                 }
 
                 OutputBox.Text = Data.Value;
