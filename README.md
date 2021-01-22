@@ -55,8 +55,6 @@
 
 ![product-screenshot]
 
-Tool to Generate and Manage CSGO Config Files
-
 ### Built With
 C# 8.0<br>
 .NET Framework 4.7.2
