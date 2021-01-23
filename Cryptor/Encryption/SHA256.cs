@@ -26,7 +26,7 @@ namespace Cryptor.Encryption
 
         public void ChangeKey(string key)
         {
-            
+
         }
 
         public string GetKey()
@@ -58,7 +58,6 @@ namespace Cryptor.Encryption
                 Disposed = true;
             }
         }
-
 
         public void Dispose()
         {
