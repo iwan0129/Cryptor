@@ -9,6 +9,8 @@
     Title="MainWindow"
     Width="800"
     Height="450"
+    MinWidth="800"
+    MinHeight="450"
     Background="#FF383434"
     SnapsToDevicePixels="True"
     mc:Ignorable="d">
@@ -42,7 +44,7 @@
             Click="DataPageButton_Click"
             Content="Data"
             FontSize="28" />
-        
+
         <Frame
             x:Name="FrameView"
             Grid.Row="1"
