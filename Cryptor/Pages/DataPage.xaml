@@ -8,6 +8,7 @@
     Title="DataPage"
     d:DesignHeight="450"
     d:DesignWidth="800"
+    SnapsToDevicePixels="True"
     mc:Ignorable="d">
 
     <Grid>
@@ -103,9 +104,11 @@
             Margin="0,34,0,0"
             AcceptsReturn="True"
             FontSize="24"
+            PreviewTextInput="InputBox_PreviewTextInput"
             Text="{Binding IsAsync=True, Mode=OneWay}"
+            TextChanged="InputBox_TextChanged"
             TextWrapping="Wrap"
-            VerticalScrollBarVisibility="Auto" TextChanged="InputBox_TextChanged" PreviewTextInput="InputBox_PreviewTextInput" />
+            VerticalScrollBarVisibility="Auto" />
 
         <TextBox
             x:Name="OutputBox"
