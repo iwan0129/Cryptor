@@ -14,6 +14,7 @@
     Background="#FF383434"
     SnapsToDevicePixels="True"
     mc:Ignorable="d">
+    
     <Grid>
 
         <Grid.ColumnDefinitions>
