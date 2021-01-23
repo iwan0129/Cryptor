@@ -35,15 +35,33 @@ namespace Cryptor.Pages
         {
             try
             {
-                Data.Value = data;
 
-                byte[] _data = Data.ToArray();
+                switch (Encryption.GetType())
+                {
+                    case EncryptionType.SHA256:
+                        {
+                            Data.Value = data;
 
-                _data = EncryptBox?.IsChecked ?? false
-                    ? Encryption.Apply(_data, 0, _data.Length)
-                    : Encryption.Remove(_data, 0, _data.Length);
+                            byte[] _data = Data.ToArray();
 
-                Data.Write(_data);
+                            Data.Value = BitConverter.ToString(Encryption.Apply(_data, 0, _data.Length)).Replace("-", null);
+                        }
+                        break;
+
+                    default:
+                        {
+                            Data.Value = data;
+
+                            byte[] _data = Data.ToArray();
+
+                            _data = EncryptBox?.IsChecked ?? false
+                                ? Encryption.Apply(_data, 0, _data.Length)
+                                : Encryption.Remove(_data, 0, _data.Length);
+
+                            Data.Write(_data);
+                        }
+                        break;
+                }
 
                 OutputBox.Text = Data.Value;
             }
@@ -90,34 +108,72 @@ namespace Cryptor.Pages
 
         private void EncryptionTypeBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            string oldKey = Encryption.GetKey();
-
-            Encryption?.Dispose();
-
-            switch ((EncryptionType)EncryptionTypeBox.SelectedItem)
+            try
             {
-                case EncryptionType.AES:
+                string oldKey = Encryption.GetKey() ?? EncryptionKeyBox.Text;
 
-                    Encryption = new AES(oldKey);
+                Encryption?.Dispose();
 
-                    break;
+                switch ((EncryptionType)EncryptionTypeBox.SelectedItem)
+                {
+                    case EncryptionType.SHA256:
 
-                case EncryptionType.TripleDES:
+                        DecryptBox.IsChecked = DecryptBox.IsEnabled = EncryptionKeyBox.IsEnabled = false;
 
-                    Encryption = new TripleDES(oldKey);
+                        EncryptBox.IsChecked = true;
 
-                    break;
+                        break;
 
-                case EncryptionType.XOR:
+                    default:
 
-                    Encryption = new XOR(oldKey);
+                        if (!DecryptBox.IsEnabled)
+                        {
+                            DecryptBox.IsEnabled = true;
+                        }
 
-                    break;
+                        if (!EncryptionKeyBox.IsEnabled)
+                        {
+                            EncryptionKeyBox.IsEnabled = true;
+                        }
+
+                        break;
+                }
+
+                switch ((EncryptionType)EncryptionTypeBox.SelectedItem)
+                {
+                    case EncryptionType.AES:
+
+                        Encryption = new AES(oldKey);
+
+                        break;
+
+                    case EncryptionType.TripleDES:
+
+                        Encryption = new TripleDES(oldKey);
+
+                        break;
+
+                    case EncryptionType.XOR:
+
+                        Encryption = new XOR(oldKey);
+
+                        break;
+
+                    case EncryptionType.SHA256:
+
+                        Encryption = new SHA256();
+
+                        break;
+                }
+
+                if (!string.IsNullOrEmpty(InputBox.Text))
+                {
+                    UpdateOutput(InputBox.Text);
+                }
             }
-
-            if (!string.IsNullOrEmpty(InputBox.Text))
+            catch
             {
-                UpdateOutput(InputBox.Text);
+                EncryptionTypeBox.SelectedItem = e.RemovedItems[0];
             }
         }
 
@@ -134,7 +190,17 @@ namespace Cryptor.Pages
             }
             else
             {
-                OutputBox.Text = null;
+                switch (Encryption.GetType())
+                {
+                    case EncryptionType.SHA256:
+                        break;
+
+                    default:
+
+                        OutputBox.Text = null;
+
+                        break;
+                }
             }
         }
 

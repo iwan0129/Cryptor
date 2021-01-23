@@ -4,6 +4,7 @@
     {
         AES = 1,
         TripleDES = 2,
-        XOR = 3
+        XOR = 3,
+        SHA256 = 4
     }
 }
