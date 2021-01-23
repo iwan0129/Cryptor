@@ -42,9 +42,12 @@
             Grid.Row="0"
             Grid.Column="1"
             Grid.ColumnSpan="2"
+            Background="{x:Null}"
+            BorderBrush="White"
             Click="DataPageButton_Click"
             Content="Data"
-            FontSize="32" Background="{x:Null}" Foreground="White" BorderBrush="White" />
+            FontSize="32"
+            Foreground="White" />
 
         <Frame
             x:Name="FrameView"
