@@ -21,6 +21,7 @@
             <ColumnDefinition Width="0*" />
 
             <ColumnDefinition Width="65*" />
+
             <ColumnDefinition Width="65*" />
 
             <ColumnDefinition Width="0*" />
