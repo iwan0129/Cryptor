@@ -20,7 +20,8 @@
 
             <ColumnDefinition Width="0*" />
 
-            <ColumnDefinition />
+            <ColumnDefinition Width="65*" />
+            <ColumnDefinition Width="65*" />
 
             <ColumnDefinition Width="0*" />
 
@@ -43,7 +44,7 @@
             Grid.ColumnSpan="2"
             Click="DataPageButton_Click"
             Content="Data"
-            FontSize="28" />
+            FontSize="32" Background="{x:Null}" Foreground="White" BorderBrush="White" />
 
         <Frame
             x:Name="FrameView"
