@@ -35,7 +35,6 @@ namespace Cryptor.Pages
         {
             try
             {
-
                 switch (Encryption.GetType())
                 {
                     case EncryptionType.SHA256:
