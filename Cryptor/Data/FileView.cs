@@ -12,8 +12,6 @@ namespace Cryptor.Data
 
         private string _FileType;
 
-        private EncryptionType _Encryption;
-
         private string _FullPath;
 
         private bool Disposed;
@@ -40,16 +38,6 @@ namespace Cryptor.Data
             }
         }
 
-        public EncryptionType Encryption
-        {
-            get => _Encryption;
-
-            set
-            {
-
-            }
-        }
-
         public string FullPath
         {
             get => _FullPath;
@@ -59,6 +47,8 @@ namespace Cryptor.Data
 
             }
         }
+
+        public EncryptionType Encryption { get; private set; }
 
         public FileView(string filePath)
         {
@@ -70,7 +60,7 @@ namespace Cryptor.Data
 
                 _FileType = Path.GetExtension(filePath);
 
-                _Encryption = GetEncryption();
+                Encryption = GetEncryption();
             }
         }
 
@@ -94,7 +84,7 @@ namespace Cryptor.Data
 
                     File.Move(newFile, FullPath);
 
-                    _Encryption = encryption.GetType();
+                    Encryption = encryption.GetType();
 
                     PropertyChanged?.BeginInvoke(this, new PropertyChangedEventArgs("Encryption"), null, null);
                 }
@@ -132,7 +122,7 @@ namespace Cryptor.Data
 
                     File.Move(newFile, FullPath);
 
-                    _Encryption = EncryptionType.None;
+                    Encryption = EncryptionType.None;
 
                     PropertyChanged?.BeginInvoke(this, new PropertyChangedEventArgs("Encryption"), null, null);
                 }
@@ -193,7 +183,7 @@ namespace Cryptor.Data
 
                 _FileName = _FileType = _FullPath = null;
 
-                _Encryption = EncryptionType.None;
+                Encryption = EncryptionType.None;
             }
         }
 
