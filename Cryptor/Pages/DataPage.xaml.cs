@@ -23,7 +23,13 @@ namespace Cryptor.Pages
 
             Encryption = new AES("1234567890");
 
-            EncryptionTypeBox.ItemsSource = ((EncryptionType[])Enum.GetValues(typeof(EncryptionType))).Where(encryption => encryption != EncryptionType.None && encryption != EncryptionType.Unknown);
+            EncryptionTypeBox.ItemsSource = new EncryptionType[]
+            {
+                EncryptionType.AES,
+                EncryptionType.TripleDES,
+                EncryptionType.XOR,
+                EncryptionType.SHA256
+            };
 
             EncryptionTypeBox.SelectedIndex = 0;
 

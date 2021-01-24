@@ -75,7 +75,7 @@ namespace Cryptor.Pages
                         Encryption.ChangeKey(EncryptionKeyBox.Text);
                     }
 
-                    file.Encrypt(Encryption);
+                    file.BeginEncrypt(Encryption, null, null);
                 }
                 catch (Exception ex)
                 {
@@ -97,7 +97,7 @@ namespace Cryptor.Pages
                         Encryption.ChangeKey(EncryptionKeyBox.Text);
                     }
 
-                    file.Decrypt(Encryption);
+                    file.BeginDecrypt(Encryption, null, null);
                 }
                 catch (Exception ex)
                 {

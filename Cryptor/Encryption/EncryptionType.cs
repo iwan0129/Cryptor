@@ -7,6 +7,8 @@
         TripleDES = 2,
         XOR = 3,
         SHA256 = 4,
-        Unknown = 5
+        Unknown = 5,
+        Encrypting = 6,
+        Decrypting = 7,
     }
 }

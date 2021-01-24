@@ -2,6 +2,7 @@
 using System;
 using System.ComponentModel;
 using System.IO;
+using System.Threading.Tasks;
 using String = Cryptor.Converters.String;
 
 namespace Cryptor.Data
@@ -106,7 +107,7 @@ namespace Cryptor.Data
         {
             if (encryption != null)
             {
-                string newFile = $"{FullPath}.encrypted";
+                string newFile = $"{FullPath}.decrypted";
 
                 try
                 {
@@ -138,6 +139,125 @@ namespace Cryptor.Data
                     }
                 }
             }
+        }
+
+        public IAsyncResult BeginEncrypt(IFileEncryption encryption, AsyncCallback callback, object state)
+        {
+            if (encryption != null)
+            {
+                Task encryptTask = new Task<EncryptionType>((_) =>
+                {
+                    string newFile = $"{FullPath}.encrypted";
+
+                    try
+                    {
+                        new FileStream(newFile, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None).Dispose();
+
+                        Encryption = EncryptionType.Encrypting;
+
+                        PropertyChanged?.BeginInvoke(this, new PropertyChangedEventArgs("Encryption"), null, null);
+
+                        using (FileStream fstream = new FileStream(FullPath, FileMode.Open, FileAccess.Read, FileShare.None))
+                        using (FileStream _fstream = new FileStream(newFile, FileMode.Open, FileAccess.Write, FileShare.None))
+                        {
+                            encryption.Apply(fstream, _fstream);
+                        }
+
+                        File.Delete(FullPath);
+
+                        File.Move(newFile, FullPath);
+
+                        Encryption = encryption.GetType();
+
+                        PropertyChanged?.BeginInvoke(this, new PropertyChangedEventArgs("Encryption"), null, null);
+
+                        return Encryption;
+                    }
+                    catch
+                    {
+                        throw new Exception("Unable To Decrypt File");
+                    }
+                    finally
+                    {
+                        if (File.Exists(newFile))
+                        {
+                            File.Delete(newFile);
+                        }
+                    }
+                }, state);
+
+                if (callback != null)
+                {
+                    encryptTask.ContinueWith((task) => callback(task));
+                }
+
+                encryptTask.Start();
+
+                return encryptTask;
+            }
+
+            return null;
+        }
+
+        public IAsyncResult BeginDecrypt(IFileEncryption encryption, AsyncCallback callback, object state)
+        {
+            if (encryption != null)
+            {
+                Task decryptTask = new Task((_) =>
+                {
+                    string newFile = $"{FullPath}.decrypted";
+
+                    try
+                    {
+                        new FileStream(newFile, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None).Dispose();
+
+                        Encryption = EncryptionType.Decrypting;
+
+                        PropertyChanged?.BeginInvoke(this, new PropertyChangedEventArgs("Encryption"), null, null);
+
+                        using (FileStream fstream = new FileStream(FullPath, FileMode.Open, FileAccess.Read, FileShare.None))
+                        using (FileStream _fstream = new FileStream(newFile, FileMode.Open, FileAccess.Write, FileShare.None))
+                        {
+                            encryption.Remove(fstream, _fstream);
+                        }
+
+                        File.Delete(FullPath);
+
+                        File.Move(newFile, FullPath);
+
+                        Encryption = EncryptionType.None;
+
+                        PropertyChanged?.BeginInvoke(this, new PropertyChangedEventArgs("Encryption"), null, null);
+                    }
+                    catch
+                    {
+                        throw new Exception("Unable To Decrypt File");
+                    }
+                    finally
+                    {
+                        if (File.Exists(newFile))
+                        {
+                            File.Delete(newFile);
+                        }
+                    }
+                }, state);
+
+                if (callback != null)
+                {
+                    decryptTask.ContinueWith((task) => callback(task));
+                }
+
+                decryptTask.Start();
+
+                return decryptTask;
+            }
+
+            return null;
+        }
+
+        public EncryptionType EndCrypto(IAsyncResult asyncResult)
+        {
+            return ((Task<EncryptionType>)asyncResult).Result;
         }
 
         public EncryptionType GetEncryption()
