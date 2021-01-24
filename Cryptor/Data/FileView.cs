@@ -74,6 +74,16 @@ namespace Cryptor.Data
             }
         }
 
+        public bool IsEncrypted()
+        {
+            return Encryption switch
+            {
+                EncryptionType.None => false,
+                EncryptionType.Unknown => false,
+                _ => true
+            };
+        }
+
         public void Encrypt(IFileEncryption encryption, bool replaceFile = false)
         {
             if (encryption != null)
@@ -210,7 +220,7 @@ namespace Cryptor.Data
                             File.Delete(newFile);
                         }
 
-                        Encryption = oldEncryption;
+                        Encryption = GetEncryption();
 
                         PropertyChanged?.BeginInvoke(this, new PropertyChangedEventArgs("Encryption"), null, null);
 
@@ -264,7 +274,7 @@ namespace Cryptor.Data
                             File.Move(newFile, FullPath);
                         }
 
-                        Encryption = replaceFile ? EncryptionType.None : oldEncryption;
+                        Encryption = GetEncryption();
 
                         PropertyChanged?.BeginInvoke(this, new PropertyChangedEventArgs("Encryption"), null, null);
 

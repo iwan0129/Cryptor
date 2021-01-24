@@ -123,7 +123,7 @@ namespace Cryptor.Pages
 
                 foreach (FileView file in FileGrid.SelectedItems.ToArray<FileView>())
                 {
-                    if (!file.RunningCryptoOperation)
+                    if (!file.RunningCryptoOperation && !file.IsEncrypted())
                     {
                         file.BeginEncrypt(Encryption, ReplaceFileBox.IsChecked ?? false, OnEncryptOperation, file);
                     }
@@ -146,7 +146,7 @@ namespace Cryptor.Pages
 
                 foreach (FileView file in FileGrid.SelectedItems.ToArray<FileView>())
                 {
-                    if (!file.RunningCryptoOperation)
+                    if (!file.RunningCryptoOperation && file.IsEncrypted())
                     {
                         file.BeginDecrypt(Encryption, ReplaceFileBox.IsChecked ?? false, OnDecryptOperation, file);
                     }
