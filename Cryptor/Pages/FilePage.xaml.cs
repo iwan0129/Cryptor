@@ -1,10 +1,12 @@
 ﻿using Cryptor.Data;
 using Cryptor.Encryption;
+using Cryptor.Tools;
 using Microsoft.Win32;
 using System;
 using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Threading;
 
 namespace Cryptor.Pages
 {
@@ -13,7 +15,10 @@ namespace Cryptor.Pages
     /// </summary>
     public partial class FilePage : Page
     {
-        private OpenFileDialog OFD = new OpenFileDialog();
+        private OpenFileDialog OFD = new OpenFileDialog()
+        {
+            Multiselect = true
+        };
 
         private List<FileView> FileView;
 
@@ -40,69 +45,114 @@ namespace Cryptor.Pages
             FileGrid.ItemsSource = FileView;
         }
 
-        private void AddFileButton_Click(object sender, RoutedEventArgs e)
+        private void OnEncryptOperation(IAsyncResult asyncResult)
+        {
+            FileView file = (FileView)asyncResult.AsyncState;
+
+            try
+            {
+                switch (file.EndCrypto(asyncResult))
+                {
+                    case CryptoStatus.Failed:
+
+                        MessageBox.Show("Unable To Encrypt File", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+
+                        break;
+                }
+            }
+            catch
+            {
+
+            }
+        }
+
+        private void OnDecryptOperation(IAsyncResult asyncResult)
+        {
+            FileView file = (FileView)asyncResult.AsyncState;
+
+            try
+            {
+                switch (file.EndCrypto(asyncResult))
+                {
+                    case CryptoStatus.Failed:
+
+                        MessageBox.Show("Unable To Decrypt File", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+
+                        break;
+                }
+
+            }
+            catch
+            {
+
+            }
+        }
+        private void AddFilesButton_Click(object sender, RoutedEventArgs e)
         {
             if (OFD.ShowDialog() ?? false)
             {
-                FileView.Add(new FileView(OFD.FileName));
-
-                FileGrid.Items.Refresh();
-            }
-        }
-
-        private void RemoveFileButton_Click(object sender, RoutedEventArgs e)
-        {
-            int index = FileGrid.SelectedIndex;
-
-            if (index > -1)
-            {
-                FileView.RemoveAt(index);
-
-                FileGrid.Items.Refresh();
-            }
-        }
-
-        private void EncryptFileButton_Click(object sender, RoutedEventArgs e)
-        {
-            FileView file = (FileView)FileGrid.SelectedItem;
-
-            if (file != null && Encryption != null)
-            {
-                try
+                foreach (string filePath in OFD.FileNames)
                 {
-                    if (Encryption.GetKey() != EncryptionKeyBox.Text)
+                    FileView.Add(new FileView(filePath));
+                }
+
+                Dispatcher.BeginInvoke((Action)(() => FileGrid.Items.Refresh()), DispatcherPriority.Background);
+            }
+        }
+
+        private void RemoveFilesButton_Click(object sender, RoutedEventArgs e)
+        {
+            foreach (FileView file in FileGrid.SelectedItems.ToArray<FileView>())
+            {
+                FileView.Remove(file);
+            }
+
+            Dispatcher.BeginInvoke((Action)(() => FileGrid.Items.Refresh()), DispatcherPriority.Background);
+        }
+
+        private void EncryptFilesButton_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                if (Encryption.GetKey() != EncryptionKeyBox.Text)
+                {
+                    Encryption.ChangeKey(EncryptionKeyBox.Text);
+                }
+
+                foreach (FileView file in FileGrid.SelectedItems.ToArray<FileView>())
+                {
+                    if (!file.RunningCryptoOperation)
                     {
-                        Encryption.ChangeKey(EncryptionKeyBox.Text);
+                        file.BeginEncrypt(Encryption, OnEncryptOperation, file);
                     }
-
-                    file.BeginEncrypt(Encryption, null, null);
                 }
-                catch (Exception ex)
-                {
-                    MessageBox.Show(ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
-                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
-        private void DecryptFileButton_Click(object sender, RoutedEventArgs e)
+        private void DecryptFilesButton_Click(object sender, RoutedEventArgs e)
         {
-            FileView file = (FileView)FileGrid.SelectedItem;
-
-            if (file != null && Encryption != null)
+            try
             {
-                try
+                if (Encryption.GetKey() != EncryptionKeyBox.Text)
                 {
-                    if (Encryption.GetKey() != EncryptionKeyBox.Text)
-                    {
-                        Encryption.ChangeKey(EncryptionKeyBox.Text);
-                    }
+                    Encryption.ChangeKey(EncryptionKeyBox.Text);
+                }
 
-                    file.BeginDecrypt(Encryption, null, null);
-                }
-                catch (Exception ex)
+                foreach (FileView file in FileGrid.SelectedItems.ToArray<FileView>())
                 {
-                    MessageBox.Show(ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                    if (!file.RunningCryptoOperation)
+                    {
+                        file.BeginDecrypt(Encryption, OnDecryptOperation, file);
+                    }
                 }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 

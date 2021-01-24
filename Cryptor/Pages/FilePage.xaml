@@ -101,30 +101,30 @@
                     Style="{StaticResource ContextMenuStyle}">
 
                     <MenuItem
-                        x:Name="AddFileButton"
-                        Click="AddFileButton_Click"
-                        Header="Add File" />
+                        x:Name="AddFilesButton"
+                        Click="AddFilesButton_Click"
+                        Header="Add Files" />
 
                     <Separator />
 
                     <MenuItem
-                        x:Name="RemoveFileButton"
-                        Click="RemoveFileButton_Click"
-                        Header="Remove File" />
+                        x:Name="RemoveFilesButton"
+                        Click="RemoveFilesButton_Click"
+                        Header="Remove Files" />
 
                     <Separator />
 
                     <MenuItem
-                        x:Name="EncryptFileButton"
-                        Click="EncryptFileButton_Click"
-                        Header="Encrypt File" />
+                        x:Name="EncryptFilesButton"
+                        Click="EncryptFilesButton_Click"
+                        Header="Encrypt Files" />
 
                     <Separator />
 
                     <MenuItem
-                        x:Name="DecryptFileButton"
-                        Click="DecryptFileButton_Click"
-                        Header="Decrypt File" />
+                        x:Name="DecryptFilesButton"
+                        Click="DecryptFilesButton_Click"
+                        Header="Decrypt Files" />
 
                     <Separator />
 

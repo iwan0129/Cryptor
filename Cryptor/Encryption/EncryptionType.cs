@@ -9,6 +9,6 @@
         SHA256 = 4,
         Unknown = 5,
         Encrypting = 6,
-        Decrypting = 7,
+        Decrypting = 7
     }
 }

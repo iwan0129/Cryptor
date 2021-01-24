@@ -1,4 +1,5 @@
-﻿using System.Windows.Input;
+﻿using System.Collections;
+using System.Windows.Input;
 
 namespace Cryptor.Tools
 {
@@ -16,6 +17,18 @@ namespace Cryptor.Tools
             }
 
             return '\0';
+        }
+
+        public static T[] ToArray<T>(this IList list)
+        {
+            T[] array = new T[list.Count];
+
+            for (int offset = 0; offset < array.Length; offset++)
+            {
+                array[offset] = (T)list[offset];
+            }
+
+            return array;
         }
     }
 }
