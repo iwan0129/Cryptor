@@ -5,6 +5,24 @@
     xmlns:local="clr-namespace:Cryptor"
     StartupUri="MainWindow.xaml">
 
-    <Application.Resources />
+    <Application.Resources>
+
+        <ResourceDictionary>
+
+            <ResourceDictionary.MergedDictionaries>
+
+                <ResourceDictionary Source="Styles/Button.xaml" />
+
+                <ResourceDictionary Source="Styles/DataGrid.xaml" />
+
+                <ResourceDictionary Source="Styles/ScrollBar.xaml" />
+
+                <ResourceDictionary Source="Styles/ContextMenu.xaml" />
+
+            </ResourceDictionary.MergedDictionaries>
+
+        </ResourceDictionary>
+
+    </Application.Resources>
 
 </Application>

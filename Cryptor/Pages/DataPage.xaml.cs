@@ -1,5 +1,6 @@
 ﻿using Cryptor.Encryption;
 using System;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -22,7 +23,7 @@ namespace Cryptor.Pages
 
             Encryption = new AES("1234567890");
 
-            EncryptionTypeBox.ItemsSource = Enum.GetValues(typeof(EncryptionType));
+            EncryptionTypeBox.ItemsSource = ((EncryptionType[])Enum.GetValues(typeof(EncryptionType))).Where(encryption => encryption != EncryptionType.None && encryption != EncryptionType.Unknown);
 
             EncryptionTypeBox.SelectedIndex = 0;
 

@@ -1,10 +1,11 @@
 ﻿using System;
 using System.IO;
 using System.Security.Cryptography;
+using String = Cryptor.Converters.String;
 
 namespace Cryptor.Encryption
 {
-    internal class TripleDES : IEncryption
+    internal class TripleDES : IEncryption, IFileEncryption
     {
         private readonly byte[] Salt =
         {
@@ -97,6 +98,46 @@ namespace Cryptor.Encryption
                 cstream.FlushFinalBlock();
 
                 return memstream.ToArray();
+            }
+        }
+
+        public void Apply(FileStream fInput, FileStream fOutput)
+        {
+            using (CryptoStream cstream = new CryptoStream(fOutput, DESCryptor.CreateEncryptor(), CryptoStreamMode.Write))
+            {
+                byte[] header = new String($"{(int)GetType()}\n").ToArray();
+
+                fOutput.Write(header, 0, header.Length);
+
+                fOutput.Flush();
+
+                byte[] buffer = new byte[65536];
+
+                int readBytes;
+
+                while ((readBytes = fInput.Read(buffer, 0, buffer.Length)) > 0)
+                {
+                    cstream.Write(buffer, 0, readBytes);
+                }
+
+                cstream.FlushFinalBlock();
+            }
+        }
+
+        public void Remove(FileStream fInput, FileStream fOutput)
+        {
+            fInput.Seek(4, SeekOrigin.Begin);
+
+            using (CryptoStream cstream = new CryptoStream(fInput, DESCryptor.CreateDecryptor(), CryptoStreamMode.Read))
+            {
+                byte[] buffer = new byte[65536];
+
+                int readBytes;
+
+                while ((readBytes = cstream.Read(buffer, 0, buffer.Length)) > 0)
+                {
+                    fOutput.Write(buffer, 0, readBytes);
+                }
             }
         }
 

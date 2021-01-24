@@ -6,7 +6,7 @@
     xmlns:local="clr-namespace:Cryptor"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     x:Name="MainWin"
-    Title="MainWindow"
+    Title="Cryptor"
     Width="800"
     Height="450"
     MinWidth="800"
@@ -14,7 +14,7 @@
     Background="#FF383434"
     SnapsToDevicePixels="True"
     mc:Ignorable="d">
-    
+
     <Grid>
 
         <Grid.ColumnDefinitions>
@@ -43,8 +43,7 @@
             x:Name="DataPageButton"
             Grid.Row="0"
             Grid.Column="1"
-            Grid.ColumnSpan="2"
-            Background="{x:Null}"
+            Background="#FF383434"
             BorderBrush="White"
             Click="DataPageButton_Click"
             Content="Data"
@@ -55,8 +54,20 @@
             x:Name="FrameView"
             Grid.Row="1"
             Grid.Column="1"
-            Grid.ColumnSpan="2" />
+            Grid.ColumnSpan="2"
+            NavigationUIVisibility="Hidden" />
+
+        <Button
+            x:Name="FilePageButton"
+            Grid.Row="0"
+            Grid.Column="2"
+            Background="#FF383434"
+            BorderBrush="White"
+            Click="FilePageButton_Click"
+            Content="File"
+            FontSize="32"
+            Foreground="White" />
 
     </Grid>
-    
+
 </Window>
