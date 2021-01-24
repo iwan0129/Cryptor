@@ -158,6 +158,25 @@
                     Width="167"
                     SelectionChanged="EncryptionTypeBox_SelectionChanged" />
 
+                <Separator
+                    Height="3"
+                    Background="{x:Null}"
+                    BorderBrush="{x:Null}" />
+
+                <CheckBox
+                    x:Name="ReplaceFileBox"
+                    Content="Replace File"
+                    FontSize="12"
+                    IsChecked="True">
+
+                    <CheckBox.LayoutTransform>
+
+                        <ScaleTransform ScaleX="2.05" ScaleY="2.05" />
+
+                    </CheckBox.LayoutTransform>
+
+                </CheckBox>
+
             </MenuItem>
 
         </Menu>

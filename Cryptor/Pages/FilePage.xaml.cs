@@ -40,6 +40,8 @@ namespace Cryptor.Pages
 
             EncryptionTypeBox.SelectedIndex = 0;
 
+            ReplaceFileBox.IsChecked = true;
+
             FileView = new List<FileView>();
 
             FileGrid.ItemsSource = FileView;
@@ -123,7 +125,7 @@ namespace Cryptor.Pages
                 {
                     if (!file.RunningCryptoOperation)
                     {
-                        file.BeginEncrypt(Encryption, OnEncryptOperation, file);
+                        file.BeginEncrypt(Encryption, ReplaceFileBox.IsChecked ?? false, OnEncryptOperation, file);
                     }
                 }
             }
@@ -146,7 +148,7 @@ namespace Cryptor.Pages
                 {
                     if (!file.RunningCryptoOperation)
                     {
-                        file.BeginDecrypt(Encryption, OnDecryptOperation, file);
+                        file.BeginDecrypt(Encryption, ReplaceFileBox.IsChecked ?? false, OnDecryptOperation, file);
                     }
                 }
             }

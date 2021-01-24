@@ -74,7 +74,7 @@ namespace Cryptor.Data
             }
         }
 
-        public void Encrypt(IFileEncryption encryption)
+        public void Encrypt(IFileEncryption encryption, bool replaceFile = false)
         {
             if (encryption != null)
             {
@@ -92,9 +92,12 @@ namespace Cryptor.Data
                         encryption.Apply(fstream, _fstream);
                     }
 
-                    File.Delete(FullPath);
+                    if (replaceFile)
+                    {
+                        File.Delete(FullPath);
 
-                    File.Move(newFile, FullPath);
+                        File.Move(newFile, FullPath);
+                    }
 
                     Encryption = encryption.GetType();
 
@@ -116,7 +119,7 @@ namespace Cryptor.Data
             }
         }
 
-        public void Decrypt(IFileEncryption encryption)
+        public void Decrypt(IFileEncryption encryption, bool replaceFile = false)
         {
             if (encryption != null)
             {
@@ -134,9 +137,12 @@ namespace Cryptor.Data
                         encryption.Remove(fstream, _fstream);
                     }
 
-                    File.Delete(FullPath);
+                    if (replaceFile)
+                    {
+                        File.Delete(FullPath);
 
-                    File.Move(newFile, FullPath);
+                        File.Move(newFile, FullPath);
+                    }
 
                     Encryption = EncryptionType.None;
 
@@ -158,7 +164,7 @@ namespace Cryptor.Data
             }
         }
 
-        public IAsyncResult BeginEncrypt(IFileEncryption encryption, AsyncCallback callback, object state)
+        public IAsyncResult BeginEncrypt(IFileEncryption encryption, bool replaceFile = false, AsyncCallback callback = null, object state = null)
         {
             if (encryption != null)
             {
@@ -184,11 +190,14 @@ namespace Cryptor.Data
                             encryption.Apply(fstream, _fstream);
                         }
 
-                        File.Delete(FullPath);
+                        if (replaceFile)
+                        {
+                            File.Delete(FullPath);
 
-                        File.Move(newFile, FullPath);
+                            File.Move(newFile, FullPath);
+                        }
 
-                        Encryption = encryption.GetType();
+                        Encryption = replaceFile ? encryption.GetType() : oldEncryption;
 
                         PropertyChanged?.BeginInvoke(this, new PropertyChangedEventArgs("Encryption"), null, null);
 
@@ -196,18 +205,16 @@ namespace Cryptor.Data
                     }
                     catch
                     {
+                        if (File.Exists(newFile))
+                        {
+                            File.Delete(newFile);
+                        }
+
                         Encryption = oldEncryption;
 
                         PropertyChanged?.BeginInvoke(this, new PropertyChangedEventArgs("Encryption"), null, null);
 
                         return CryptoStatus.Failed;
-                    }
-                    finally
-                    {
-                        if (File.Exists(newFile))
-                        {
-                            File.Delete(newFile);
-                        }
                     }
                 }, state);
 
@@ -224,7 +231,7 @@ namespace Cryptor.Data
             return null;
         }
 
-        public IAsyncResult BeginDecrypt(IFileEncryption encryption, AsyncCallback callback, object state)
+        public IAsyncResult BeginDecrypt(IFileEncryption encryption, bool replaceFile = false, AsyncCallback callback = null, object state = null)
         {
             if (encryption != null)
             {
@@ -250,11 +257,14 @@ namespace Cryptor.Data
                             encryption.Remove(fstream, _fstream);
                         }
 
-                        File.Delete(FullPath);
+                        if (replaceFile)
+                        {
+                            File.Delete(FullPath);
 
-                        File.Move(newFile, FullPath);
+                            File.Move(newFile, FullPath);
+                        }
 
-                        Encryption = EncryptionType.None;
+                        Encryption = replaceFile ? EncryptionType.None : oldEncryption;
 
                         PropertyChanged?.BeginInvoke(this, new PropertyChangedEventArgs("Encryption"), null, null);
 
@@ -262,18 +272,16 @@ namespace Cryptor.Data
                     }
                     catch
                     {
+                        if (File.Exists(newFile))
+                        {
+                            File.Delete(newFile);
+                        }
+
                         Encryption = oldEncryption;
 
                         PropertyChanged?.BeginInvoke(this, new PropertyChangedEventArgs("Encryption"), null, null);
 
                         return CryptoStatus.Failed;
-                    }
-                    finally
-                    {
-                        if (File.Exists(newFile))
-                        {
-                            File.Delete(newFile);
-                        }
                     }
                 }, state);
 
