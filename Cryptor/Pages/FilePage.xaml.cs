@@ -15,12 +15,12 @@ namespace Cryptor.Pages
     /// </summary>
     public partial class FilePage : Page
     {
-        private OpenFileDialog OFD = new OpenFileDialog()
+        private readonly OpenFileDialog OFD = new OpenFileDialog()
         {
             Multiselect = true
         };
 
-        private List<FileView> FileView;
+        private readonly List<FileView> FileView;
 
         private IFileEncryption Encryption;
 
@@ -98,7 +98,12 @@ namespace Cryptor.Pages
                     FileView.Add(new FileView(filePath));
                 }
 
-                Dispatcher.BeginInvoke((Action)(() => FileGrid.Items.Refresh()), DispatcherPriority.Background);
+                Dispatcher.BeginInvoke((Action)(() =>
+                {
+                    FileGrid.CancelEdit();
+
+                    FileGrid.Items.Refresh();
+                }), DispatcherPriority.Background);
             }
         }
 
@@ -109,7 +114,12 @@ namespace Cryptor.Pages
                 FileView.Remove(file);
             }
 
-            Dispatcher.BeginInvoke((Action)(() => FileGrid.Items.Refresh()), DispatcherPriority.Background);
+            Dispatcher.BeginInvoke((Action)(() =>
+            {
+                FileGrid.CancelEdit();
+
+                FileGrid.Items.Refresh();
+            }), DispatcherPriority.Background);
         }
 
         private void EncryptFilesButton_Click(object sender, RoutedEventArgs e)
