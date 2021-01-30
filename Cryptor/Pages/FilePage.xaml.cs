@@ -100,7 +100,7 @@ namespace Cryptor.Pages
 
                 Dispatcher.BeginInvoke((Action)(() =>
                 {
-                    FileGrid.CancelEdit();
+                    FileGrid.CommitEdit(DataGridEditingUnit.Row, true);
 
                     FileGrid.Items.Refresh();
                 }), DispatcherPriority.Background);
@@ -116,7 +116,7 @@ namespace Cryptor.Pages
 
             Dispatcher.BeginInvoke((Action)(() =>
             {
-                FileGrid.CancelEdit();
+                FileGrid.CommitEdit(DataGridEditingUnit.Row, true);
 
                 FileGrid.Items.Refresh();
             }), DispatcherPriority.Background);
