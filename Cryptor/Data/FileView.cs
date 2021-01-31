@@ -334,7 +334,7 @@ namespace Cryptor.Data
                     {
                         RunningCryptoOperation = false;
                     }
-                }, callback, state);
+                }, callback, this);
 
                 CryptoTask.Start();
 
@@ -346,7 +346,7 @@ namespace Cryptor.Data
 
         public CryptoStatus EndCrypto(IAsyncResult asyncResult)
         {
-            return ((FileTask<CryptoStatus>)asyncResult).Result;
+            return ((Task<CryptoStatus>)asyncResult).Result;
         }
 
         public EncryptionType GetEncryption()
