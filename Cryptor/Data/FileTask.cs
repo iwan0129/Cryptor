@@ -30,13 +30,13 @@ namespace Cryptor.Data
 
         public bool CompletedSynchronously => ((IAsyncResult)Task).CompletedSynchronously;
 
-        public FileTask(FileView fileSource, Func<T> action, AsyncCallback callback, object state)
+        public FileTask(FileView fileSource, Func<T> func, AsyncCallback callback, object state)
         {
             FileSource = fileSource;
 
             TokenSource = new CancellationTokenSource();
 
-            Task = new Task<T>((_) => action(), state, TokenSource.Token);
+            Task = new Task<T>((_) => func(), state, TokenSource.Token);
 
             if (callback != null)
             {
