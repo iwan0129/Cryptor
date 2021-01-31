@@ -2,6 +2,7 @@
 using System;
 using System.ComponentModel;
 using System.IO;
+using System.Threading;
 using System.Threading.Tasks;
 using String = Cryptor.Converters.String;
 
@@ -11,7 +12,8 @@ namespace Cryptor.Data
     internal enum CryptoStatus : int
     {
         Success = 0,
-        Failed = 1
+        Failed = 1,
+        Canceled = 2
     }
 
     internal class FileView : IDisposable, INotifyPropertyChanged
@@ -23,6 +25,8 @@ namespace Cryptor.Data
         private string _FullPath;
 
         private bool Disposed;
+
+        public static int BufferSize { get; set; } = 65536;
 
         public event PropertyChangedEventHandler PropertyChanged;
 
@@ -60,6 +64,8 @@ namespace Cryptor.Data
 
         public bool RunningCryptoOperation { get; private set; }
 
+        public FileTask<CryptoStatus> CryptoTask { get; private set; }
+
         public FileView(string filePath)
         {
             if (File.Exists(filePath))
@@ -94,12 +100,10 @@ namespace Cryptor.Data
 
                 try
                 {
-                    new FileStream(newFile, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None).Dispose();
-
                     using (FileStream fstream = new FileStream(FullPath, FileMode.Open, FileAccess.Read, FileShare.None))
-                    using (FileStream _fstream = new FileStream(newFile, FileMode.Open, FileAccess.Write, FileShare.None))
+                    using (FileStream _fstream = new FileStream(newFile, FileMode.OpenOrCreate, FileAccess.Write, FileShare.None))
                     {
-                        encryption.Apply(fstream, _fstream);
+                        encryption.Apply(fstream, _fstream, BufferSize);
                     }
 
                     if (replaceFile)
@@ -115,17 +119,17 @@ namespace Cryptor.Data
                 }
                 catch
                 {
-                    throw new Exception("Unable To Encrypt File");
-                }
-                finally
-                {
                     if (File.Exists(newFile))
                     {
                         File.Delete(newFile);
                     }
-                }
 
-                RunningCryptoOperation = false;
+                    throw new Exception("Unable To Encrypt File");
+                }
+                finally
+                {
+                    RunningCryptoOperation = false;
+                }
             }
         }
 
@@ -139,12 +143,10 @@ namespace Cryptor.Data
 
                 try
                 {
-                    new FileStream(newFile, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None).Dispose();
-
                     using (FileStream fstream = new FileStream(FullPath, FileMode.Open, FileAccess.Read, FileShare.None))
-                    using (FileStream _fstream = new FileStream(newFile, FileMode.Open, FileAccess.Write, FileShare.None))
+                    using (FileStream _fstream = new FileStream(newFile, FileMode.OpenOrCreate, FileAccess.Write, FileShare.None))
                     {
-                        encryption.Remove(fstream, _fstream);
+                        encryption.Remove(fstream, _fstream, BufferSize);
                     }
 
                     if (replaceFile)
@@ -160,17 +162,17 @@ namespace Cryptor.Data
                 }
                 catch
                 {
-                    throw new Exception("Unable To Decrypt File");
-                }
-                finally
-                {
                     if (File.Exists(newFile))
                     {
                         File.Delete(newFile);
                     }
-                }
 
-                RunningCryptoOperation = false;
+                    throw new Exception("Unable To Decrypt File");
+                }
+                finally
+                {
+                    RunningCryptoOperation = false;
+                }
             }
         }
 
@@ -180,38 +182,56 @@ namespace Cryptor.Data
             {
                 RunningCryptoOperation = true;
 
-                Task encryptTask = new Task<CryptoStatus>((_) =>
+                CryptoTask?.Dispose();
+
+                CryptoTask = new FileTask<CryptoStatus>(this, () =>
                 {
                     string newFile = $"{FullPath}.encrypted";
 
                     EncryptionType oldEncryption = Encryption;
 
+                    CryptoStatus status;
+
                     try
                     {
-                        new FileStream(newFile, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None).Dispose();
-
                         Encryption = EncryptionType.Encrypting;
 
                         PropertyChanged?.BeginInvoke(this, new PropertyChangedEventArgs("Encryption"), null, null);
 
                         using (FileStream fstream = new FileStream(FullPath, FileMode.Open, FileAccess.Read, FileShare.None))
-                        using (FileStream _fstream = new FileStream(newFile, FileMode.Open, FileAccess.Write, FileShare.None))
+                        using (FileStream _fstream = new FileStream(newFile, FileMode.OpenOrCreate, FileAccess.Write, FileShare.None))
                         {
-                            encryption.Apply(fstream, _fstream);
+                            encryption.Apply(fstream, _fstream, CryptoTask.TokenSource.Token, BufferSize);
                         }
 
-                        if (replaceFile)
+                        if (!CryptoTask.TokenSource.IsCancellationRequested)
                         {
-                            File.Delete(FullPath);
+                            if (replaceFile)
+                            {
+                                File.Delete(FullPath);
 
-                            File.Move(newFile, FullPath);
+                                File.Move(newFile, FullPath);
+                            }
+
+                            Encryption = GetEncryption();
+
+                            status = CryptoStatus.Success;
                         }
+                        else
+                        {
+                            if (File.Exists(newFile))
+                            {
+                                File.Delete(newFile);
+                            }
 
-                        Encryption = replaceFile ? encryption.GetType() : oldEncryption;
+                            Encryption = oldEncryption;
+
+                            status = CryptoStatus.Canceled;
+                        }
 
                         PropertyChanged?.BeginInvoke(this, new PropertyChangedEventArgs("Encryption"), null, null);
 
-                        return CryptoStatus.Success;
+                        return status;
                     }
                     catch
                     {
@@ -230,16 +250,11 @@ namespace Cryptor.Data
                     {
                         RunningCryptoOperation = false;
                     }
-                }, state);
+                }, callback, state);
 
-                if (callback != null)
-                {
-                    encryptTask.ContinueWith((task) => callback(task));
-                }
+                CryptoTask.Start();
 
-                encryptTask.Start();
-
-                return encryptTask;
+                return CryptoTask;
             }
 
             return null;
@@ -251,38 +266,56 @@ namespace Cryptor.Data
             {
                 RunningCryptoOperation = true;
 
-                Task decryptTask = new Task<CryptoStatus>((_) =>
+                CryptoTask?.Dispose();
+
+                CryptoTask = new FileTask<CryptoStatus>(this, () =>
                 {
                     string newFile = $"{FullPath}.decrypted";
 
                     EncryptionType oldEncryption = Encryption;
 
+                    CryptoStatus status;
+
                     try
                     {
-                        new FileStream(newFile, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None).Dispose();
-
                         Encryption = EncryptionType.Decrypting;
 
                         PropertyChanged?.BeginInvoke(this, new PropertyChangedEventArgs("Encryption"), null, null);
 
                         using (FileStream fstream = new FileStream(FullPath, FileMode.Open, FileAccess.Read, FileShare.None))
-                        using (FileStream _fstream = new FileStream(newFile, FileMode.Open, FileAccess.Write, FileShare.None))
+                        using (FileStream _fstream = new FileStream(newFile, FileMode.OpenOrCreate, FileAccess.Write, FileShare.None))
                         {
-                            encryption.Remove(fstream, _fstream);
+                            encryption.Remove(fstream, _fstream, CryptoTask.TokenSource.Token, BufferSize);
                         }
 
-                        if (replaceFile)
+                        if (!CryptoTask.TokenSource.IsCancellationRequested)
                         {
-                            File.Delete(FullPath);
+                            if (replaceFile)
+                            {
+                                File.Delete(FullPath);
 
-                            File.Move(newFile, FullPath);
+                                File.Move(newFile, FullPath);
+                            }
+
+                            Encryption = GetEncryption();
+
+                            status = CryptoStatus.Success;
                         }
+                        else
+                        {
+                            if (File.Exists(newFile))
+                            {
+                                File.Delete(newFile);
+                            }
 
-                        Encryption = GetEncryption();
+                            Encryption = oldEncryption;
+
+                            status = CryptoStatus.Canceled;
+                        }
 
                         PropertyChanged?.BeginInvoke(this, new PropertyChangedEventArgs("Encryption"), null, null);
 
-                        return CryptoStatus.Success;
+                        return status;
                     }
                     catch
                     {
@@ -291,7 +324,7 @@ namespace Cryptor.Data
                             File.Delete(newFile);
                         }
 
-                        Encryption = oldEncryption;
+                        Encryption = GetEncryption();
 
                         PropertyChanged?.BeginInvoke(this, new PropertyChangedEventArgs("Encryption"), null, null);
 
@@ -301,16 +334,11 @@ namespace Cryptor.Data
                     {
                         RunningCryptoOperation = false;
                     }
-                }, state);
+                }, callback, state);
 
-                if (callback != null)
-                {
-                    decryptTask.ContinueWith((task) => callback(task));
-                }
+                CryptoTask.Start();
 
-                decryptTask.Start();
-
-                return decryptTask;
+                return CryptoTask;
             }
 
             return null;
@@ -318,7 +346,7 @@ namespace Cryptor.Data
 
         public CryptoStatus EndCrypto(IAsyncResult asyncResult)
         {
-            return ((Task<CryptoStatus>)asyncResult).Result;
+            return ((FileTask<CryptoStatus>)asyncResult).Result;
         }
 
         public EncryptionType GetEncryption()

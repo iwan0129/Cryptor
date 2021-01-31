@@ -4,8 +4,10 @@ using Cryptor.Tools;
 using Microsoft.Win32;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Threading;
 
 namespace Cryptor.Pages
@@ -20,7 +22,24 @@ namespace Cryptor.Pages
             Multiselect = true
         };
 
-        private readonly List<FileView> FileView;
+        private static readonly Key[] AllowedKeys =
+        {
+            Key.NumPad0,
+            Key.NumPad1,
+            Key.NumPad2,
+            Key.NumPad3,
+            Key.NumPad4,
+            Key.NumPad5,
+            Key.NumPad6,
+            Key.NumPad7,
+            Key.NumPad8,
+            Key.NumPad9,
+            Key.Back,
+            Key.Left,
+            Key.Right,
+        };
+
+        private readonly List<FileView> Files;
 
         private IFileEncryption Encryption;
 
@@ -42,9 +61,11 @@ namespace Cryptor.Pages
 
             ReplaceFileBox.IsChecked = true;
 
-            FileView = new List<FileView>();
+            BufferSizeBox.Text = "65536";
 
-            FileGrid.ItemsSource = FileView;
+            Files = new List<FileView>();
+
+            FileGrid.ItemsSource = Files;
         }
 
         private void OnEncryptOperation(IAsyncResult asyncResult)
@@ -89,13 +110,14 @@ namespace Cryptor.Pages
 
             }
         }
+
         private void AddFilesButton_Click(object sender, RoutedEventArgs e)
         {
             if (OFD.ShowDialog() ?? false)
             {
                 foreach (string filePath in OFD.FileNames)
                 {
-                    FileView.Add(new FileView(filePath));
+                    Files.Add(new FileView(filePath));
                 }
 
                 Dispatcher.BeginInvoke((Action)(() =>
@@ -111,7 +133,7 @@ namespace Cryptor.Pages
         {
             foreach (FileView file in FileGrid.SelectedItems.ToArray<FileView>())
             {
-                FileView.Remove(file);
+                Files.Remove(file);
             }
 
             Dispatcher.BeginInvoke((Action)(() =>
@@ -129,6 +151,13 @@ namespace Cryptor.Pages
                 if (Encryption.GetKey() != EncryptionKeyBox.Text)
                 {
                     Encryption.ChangeKey(EncryptionKeyBox.Text);
+                }
+
+                if (string.IsNullOrEmpty(BufferSizeBox.Text))
+                {
+                    MessageBox.Show("Please Enter Valid Buffer Size", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+
+                    return;
                 }
 
                 foreach (FileView file in FileGrid.SelectedItems.ToArray<FileView>())
@@ -152,6 +181,13 @@ namespace Cryptor.Pages
                 if (Encryption.GetKey() != EncryptionKeyBox.Text)
                 {
                     Encryption.ChangeKey(EncryptionKeyBox.Text);
+                }
+
+                if (string.IsNullOrEmpty(BufferSizeBox.Text))
+                {
+                    MessageBox.Show("Please Enter Valid Buffer Size", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+
+                    return;
                 }
 
                 foreach (FileView file in FileGrid.SelectedItems.ToArray<FileView>())
@@ -205,9 +241,70 @@ namespace Cryptor.Pages
             }
         }
 
-        private void FileGrid_PreviewMouseUp(object sender, System.Windows.Input.MouseButtonEventArgs e)
+        private void FileGrid_PreviewMouseUp(object sender, MouseButtonEventArgs e)
         {
             FileGrid.Focus();
+        }
+
+        private void BufferSizeBox_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            if (int.TryParse(BufferSizeBox.Text, out int bufferSize))
+            {
+                if (bufferSize > 0)
+                {
+                    FileView.BufferSize = bufferSize;
+                }
+                else
+                {
+                    MessageBox.Show("Please Enter Buffer Size Bigger than 0", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+
+                    BufferSizeBox.Text = null;
+                }
+            }
+        }
+
+        private void BufferSizeBox_PreviewKeyDown(object sender, KeyEventArgs e)
+        {
+            if (!char.IsDigit(e.Key.ToChar()) && !e.Key.EqualsOneOf(AllowedKeys))
+            {
+                e.Handled = true;
+            }
+        }
+
+        private void CancelCryptoTaskButton_Click(object sender, RoutedEventArgs e)
+        {
+            foreach (FileView file in FileGrid.SelectedItems.ToArray<FileView>())
+            {
+                try
+                {
+                    if (file.RunningCryptoOperation)
+                    {
+                        file.CryptoTask.Cancel();
+                    }
+                }
+                catch
+                {
+
+                }
+            }
+        }
+
+        private void FileGrid_PreviewMouseDown(object sender, MouseButtonEventArgs e)
+        {
+            foreach (FileView file in FileGrid.SelectedItems.ToArray<FileView>())
+            {
+                if (file.RunningCryptoOperation)
+                {
+                    CancelCryptoTaskButton.Visibility = Visibility.Visible;
+
+                    return;
+                }
+            }
+
+            if (CancelCryptoTaskButton.Visibility != Visibility.Hidden)
+            {
+                CancelCryptoTaskButton.Visibility = Visibility.Hidden;
+            }
         }
     }
 }

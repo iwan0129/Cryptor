@@ -1,4 +1,5 @@
 ﻿using System.Collections;
+using System.Linq;
 using System.Windows.Input;
 
 namespace Cryptor.Tools
@@ -29,6 +30,12 @@ namespace Cryptor.Tools
             }
 
             return array;
+        }
+
+
+        public static bool EqualsOneOf<T>(this T obj, params T[] objects)
+        {
+            return objects.Contains(obj);
         }
     }
 }

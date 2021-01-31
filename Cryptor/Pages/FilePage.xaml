@@ -48,6 +48,7 @@
             FontSize="24"
             Foreground="White"
             ItemsSource="{Binding IsAsync=True, Mode=OneWay}"
+            PreviewMouseDown="FileGrid_PreviewMouseDown"
             PreviewMouseUp="FileGrid_PreviewMouseUp"
             ScrollViewer.CanContentScroll="True"
             SelectionMode="Extended"
@@ -128,6 +129,12 @@
 
                     <Separator />
 
+                    <MenuItem
+                        x:Name="CancelCryptoTaskButton"
+                        Click="CancelCryptoTaskButton_Click"
+                        Header="Cancel CryptoTask"
+                        Visibility="Hidden" />
+
                 </ContextMenu>
 
             </DataGrid.ContextMenu>
@@ -176,6 +183,15 @@
                     </CheckBox.LayoutTransform>
 
                 </CheckBox>
+
+                <TextBlock Text="Buffer Size" />
+
+                <TextBox
+                    x:Name="BufferSizeBox"
+                    Width="167"
+                    PreviewKeyDown="BufferSizeBox_PreviewKeyDown"
+                    Text="{Binding IsAsync=True, Mode=OneWay}"
+                    TextChanged="BufferSizeBox_TextChanged" />
 
             </MenuItem>
 
