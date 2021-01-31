@@ -226,6 +226,10 @@ namespace Cryptor.Data
 
                         return CryptoStatus.Failed;
                     }
+                    finally
+                    {
+                        RunningCryptoOperation = false;
+                    }
                 }, state);
 
                 if (callback != null)
@@ -293,6 +297,10 @@ namespace Cryptor.Data
 
                         return CryptoStatus.Failed;
                     }
+                    finally
+                    {
+                        RunningCryptoOperation = false;
+                    }
                 }, state);
 
                 if (callback != null)
@@ -310,8 +318,6 @@ namespace Cryptor.Data
 
         public CryptoStatus EndCrypto(IAsyncResult asyncResult)
         {
-            RunningCryptoOperation = false;
-
             return ((Task<CryptoStatus>)asyncResult).Result;
         }
 
