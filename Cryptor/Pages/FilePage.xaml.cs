@@ -204,5 +204,10 @@ namespace Cryptor.Pages
                 Encryption.ChangeKey(EncryptionKeyBox.Text);
             }
         }
+
+        private void FileGrid_PreviewMouseUp(object sender, System.Windows.Input.MouseButtonEventArgs e)
+        {
+            FileGrid.Focus();
+        }
     }
 }

@@ -6,8 +6,6 @@
 
         <Setter Property="MaxWidth" Value="400" />
 
-        <Setter Property="SnapsToDevicePixels" Value="True" />
-
         <Setter Property="Template">
 
             <Setter.Value>

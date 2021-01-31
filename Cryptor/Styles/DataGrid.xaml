@@ -2,27 +2,35 @@
 
     <Style x:Key="RowStyle" TargetType="{x:Type DataGridRow}">
 
-        <Setter Property="Foreground" Value="#FFCCCCCC" />
+        <Style.Setters>
 
-        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Foreground" Value="#CCCCCC" />
+
+            <Setter Property="Background" Value="{Binding Path=Background}" />
+
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+
+        </Style.Setters>
+
+    </Style>
+
+    <Style x:Key="CellStyle" TargetType="{x:Type DataGridCell}">
+
+        <Style.Setters>
+
+            <Setter Property="Background" Value="{Binding Path=Background}" />
+
+        </Style.Setters>
 
         <Style.Triggers>
 
             <Trigger Property="IsSelected" Value="True">
 
-                <Setter Property="Background" Value="#FF2E2A2A" />
+                <Setter Property="BorderBrush" Value="Black" />
 
-            </Trigger>
+                <Setter Property="Background" Value="#0E5BC4" />
 
-            <Trigger Property="ItemsControl.AlternationIndex" Value="0">
-
-                <Setter Property="Background" Value="#FF2E2A2A" />
-
-            </Trigger>
-
-            <Trigger Property="ItemsControl.AlternationIndex" Value="1">
-
-                <Setter Property="Background" Value="#FF333333" />
+                <Setter Property="Foreground" Value="#EAEAEA" />
 
             </Trigger>
 
@@ -30,11 +38,9 @@
 
     </Style>
 
-    <Style x:Key="ColumnHeaderStyle" TargetType="DataGridColumnHeader">
+    <Style x:Key="ColumnHeaderStyle" TargetType="{x:Type DataGridColumnHeader}">
 
         <Style.Setters>
-
-            <Setter Property="Background" Value="#FF2E2A2A" />
 
             <Setter Property="BorderBrush" Value="White" />
 
@@ -53,11 +59,21 @@
     <Style
         x:Key="RightColumnHeaderStyle"
         BasedOn="{StaticResource ColumnHeaderStyle}"
-        TargetType="DataGridColumnHeader">
+        TargetType="{x:Type DataGridColumnHeader}">
 
         <Style.Setters>
 
             <Setter Property="HorizontalContentAlignment" Value="Right" />
+
+        </Style.Setters>
+
+    </Style>
+
+    <Style x:Key="RightElementStyle" TargetType="{x:Type FrameworkElement}">
+
+        <Style.Setters>
+
+            <Setter Property="HorizontalAlignment" Value="Right" />
 
         </Style.Setters>
 
@@ -76,6 +92,16 @@
 
     </Style>
 
+    <Style x:Key="CenterElementStyle" TargetType="{x:Type FrameworkElement}">
+
+        <Style.Setters>
+
+            <Setter Property="HorizontalAlignment" Value="Center" />
+
+        </Style.Setters>
+
+    </Style>
+
     <Style x:Key="DataGridStyle" TargetType="DataGrid">
 
         <Style.Setters>
@@ -83,6 +109,8 @@
             <Setter Property="ColumnHeaderStyle" Value="{StaticResource ColumnHeaderStyle}" />
 
             <Setter Property="RowStyle" Value="{StaticResource RowStyle}" />
+
+            <Setter Property="CellStyle" Value="{StaticResource CellStyle}" />
 
         </Style.Setters>
 
