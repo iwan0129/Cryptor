@@ -38,14 +38,14 @@ namespace Cryptor.Data
 
             Task = new Task<T>((_) => func(), state, TokenSource.Token);
 
-            if (callback != null)
-            {
-                Callback = callback;
-
-                Task.ContinueWith((task) => callback(task));
-            }
+            Callback = callback;
 
             State = state;
+
+            if (callback != null)
+            {
+                Task.ContinueWith((task) => callback(task));
+            }
         }
 
         ~FileTask()
