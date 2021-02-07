@@ -56,13 +56,13 @@
 ![product-screenshot]
 
 ### Built With
-C# 8.0<br>
+C# 9.0<br>
 .NET Framework 4.7.2
 
 ## Getting Started
 
 ### Prerequisites
-
+* .NET 5
 * .NET Framework 4.7.2 or Higher
 
 ### Installation
