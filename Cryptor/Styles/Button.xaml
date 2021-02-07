@@ -69,7 +69,7 @@
                                         <ColorAnimation
                                             Storyboard.TargetProperty="Foreground.Color"
                                             To="White"
-                                            Duration="0:0:0.5" />
+                                            Duration="0:0:0.01" />
 
                                     </Storyboard>
 
@@ -98,12 +98,12 @@
                                         <ColorAnimation
                                             Storyboard.TargetProperty="Foreground.Color"
                                             To="White"
-                                            Duration="0:0:0.10" />
+                                            Duration="0:0:0.15" />
 
                                         <ColorAnimation
                                             Storyboard.TargetProperty="Background.Color"
                                             To="#427df4"
-                                            Duration="0:0:0.10" />
+                                            Duration="0:0:0.15" />
 
                                         <ObjectAnimationUsingKeyFrames Storyboard.TargetProperty="(TextElement.FontWeight)">
 
@@ -134,16 +134,16 @@
                                         <ColorAnimation
                                             Storyboard.TargetProperty="Foreground.Color"
                                             To="White"
-                                            Duration="0:0:0.5" />
+                                            Duration="0:0:0.3" />
 
                                         <ColorAnimation
                                             Storyboard.TargetProperty="Background.Color"
                                             To="#FF3A3737"
-                                            Duration="0:0:0.5" />
+                                            Duration="0:0:0.3" />
 
                                         <ObjectAnimationUsingKeyFrames Storyboard.TargetProperty="(TextElement.FontWeight)">
 
-                                            <DiscreteObjectKeyFrame KeyTime="0:0:0.5">
+                                            <DiscreteObjectKeyFrame KeyTime="0:0:0.3">
 
                                                 <DiscreteObjectKeyFrame.Value>
 
