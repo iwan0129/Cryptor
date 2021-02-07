@@ -63,7 +63,7 @@ namespace Cryptor.Data
 
         public bool RunningCryptoOperation { get; private set; }
 
-        public FileTask<CryptoStatus> CryptoTask { get; private set; }
+        public FileTask<FileTaskResult<CryptoStatus>> CryptoTask { get; private set; }
 
         public FileView(string filePath)
         {
@@ -116,14 +116,14 @@ namespace Cryptor.Data
 
                     PropertyChanged?.BeginInvoke(this, new PropertyChangedEventArgs("Encryption"), null, null);
                 }
-                catch
+                catch (Exception)
                 {
                     if (File.Exists(newFile))
                     {
                         File.Delete(newFile);
                     }
 
-                    throw new Exception("Unable To Encrypt File");
+                    throw;
                 }
                 finally
                 {
@@ -159,14 +159,14 @@ namespace Cryptor.Data
 
                     PropertyChanged?.BeginInvoke(this, new PropertyChangedEventArgs("Encryption"), null, null);
                 }
-                catch
+                catch (Exception)
                 {
                     if (File.Exists(newFile))
                     {
                         File.Delete(newFile);
                     }
 
-                    throw new Exception("Unable To Decrypt File");
+                    throw;
                 }
                 finally
                 {
@@ -183,7 +183,7 @@ namespace Cryptor.Data
 
                 CryptoTask?.Dispose();
 
-                CryptoTask = new FileTask<CryptoStatus>(this, () =>
+                CryptoTask = new FileTask<FileTaskResult<CryptoStatus>>(this, () =>
                 {
                     string newFile = $"{FullPath}.encrypted";
 
@@ -230,9 +230,9 @@ namespace Cryptor.Data
 
                         PropertyChanged?.BeginInvoke(this, new PropertyChangedEventArgs("Encryption"), null, null);
 
-                        return status;
+                        return new FileTaskResult<CryptoStatus>(status, "Operation Completed");
                     }
-                    catch
+                    catch (Exception ex)
                     {
                         if (File.Exists(newFile))
                         {
@@ -243,7 +243,7 @@ namespace Cryptor.Data
 
                         PropertyChanged?.BeginInvoke(this, new PropertyChangedEventArgs("Encryption"), null, null);
 
-                        return CryptoStatus.Failed;
+                        return new FileTaskResult<CryptoStatus>(CryptoStatus.Failed, ex.Message);
                     }
                     finally
                     {
@@ -267,7 +267,7 @@ namespace Cryptor.Data
 
                 CryptoTask?.Dispose();
 
-                CryptoTask = new FileTask<CryptoStatus>(this, () =>
+                CryptoTask = new FileTask<FileTaskResult<CryptoStatus>>(this, () =>
                 {
                     string newFile = $"{FullPath}.decrypted";
 
@@ -314,9 +314,9 @@ namespace Cryptor.Data
 
                         PropertyChanged?.BeginInvoke(this, new PropertyChangedEventArgs("Encryption"), null, null);
 
-                        return status;
+                        return new FileTaskResult<CryptoStatus>(status, "Operation Completed");
                     }
-                    catch
+                    catch (Exception ex)
                     {
                         if (File.Exists(newFile))
                         {
@@ -327,7 +327,7 @@ namespace Cryptor.Data
 
                         PropertyChanged?.BeginInvoke(this, new PropertyChangedEventArgs("Encryption"), null, null);
 
-                        return CryptoStatus.Failed;
+                        return new FileTaskResult<CryptoStatus>(CryptoStatus.Failed, ex.Message);
                     }
                     finally
                     {
@@ -343,9 +343,9 @@ namespace Cryptor.Data
             return null;
         }
 
-        public CryptoStatus EndCrypto(IAsyncResult asyncResult)
+        public FileTaskResult<CryptoStatus> EndCrypto(IAsyncResult asyncResult)
         {
-            return ((Task<CryptoStatus>)asyncResult).Result;
+            return ((Task<FileTaskResult<CryptoStatus>>)asyncResult).Result;
         }
 
         public EncryptionType GetEncryption()

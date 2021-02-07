@@ -74,11 +74,13 @@ namespace Cryptor.Pages
 
             try
             {
-                switch (file.EndCrypto(asyncResult))
+                FileTaskResult<CryptoStatus> taskResult = file.EndCrypto(asyncResult);
+
+                switch (taskResult.Result)
                 {
                     case CryptoStatus.Failed:
 
-                        MessageBox.Show("Unable To Encrypt File", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                        MessageBox.Show(taskResult.Data, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
 
                         break;
                 }
@@ -95,15 +97,16 @@ namespace Cryptor.Pages
 
             try
             {
-                switch (file.EndCrypto(asyncResult))
+                FileTaskResult<CryptoStatus> taskResult = file.EndCrypto(asyncResult);
+
+                switch (taskResult.Result)
                 {
                     case CryptoStatus.Failed:
 
-                        MessageBox.Show("Unable To Decrypt File", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                        MessageBox.Show(taskResult.Data, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
 
                         break;
                 }
-
             }
             catch
             {

@@ -36,7 +36,7 @@ namespace Cryptor.Encryption
 
         public byte[] Remove(byte[] data, int offset, int length)
         {
-            throw new NotImplementedException();
+            return null;
         }
 
         EncryptionType IEncryption.GetType()
