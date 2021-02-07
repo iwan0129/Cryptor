@@ -91,7 +91,7 @@
 
         <Setter Property="Margin" Value="-15,0,0,0" />
 
-        <Setter Property="MinWidth" Value="{Binding Width, RelativeSource={RelativeSource Self}}" />
+        <Setter Property="MinWidth" Value="{Binding Width, IsAsync=True, RelativeSource={RelativeSource Self}}" />
 
         <Setter Property="Template">
 
@@ -161,7 +161,7 @@
 
                     <Setter Property="Height" Value="15" />
 
-                    <Setter Property="MinHeight" Value="{Binding Height, RelativeSource={RelativeSource Self}}" />
+                    <Setter Property="MinHeight" Value="{Binding Height, IsAsync=True, RelativeSource={RelativeSource Self}}" />
 
                     <Setter Property="Margin" Value="0,-15,0,0" />
 

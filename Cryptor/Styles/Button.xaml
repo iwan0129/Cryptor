@@ -4,11 +4,11 @@
 
         <Setter Property="OverridesDefaultStyle" Value="True" />
 
-        <Setter Property="Background" Value="{Binding Path=Background}" />
+        <Setter Property="Background" Value="{Binding Background, IsAsync=True, Source={RelativeSource Self}}" />
 
-        <Setter Property="Foreground" Value="{Binding Path=Foreground}" />
+        <Setter Property="Foreground" Value="{Binding Foreground, IsAsync=True, Source={RelativeSource Self}}" />
 
-        <Setter Property="FontSize" Value="{Binding Path=FontSize}" />
+        <Setter Property="FontSize" Value="{Binding FontSize, IsAsync=True, Source={RelativeSource Self}}" />
 
         <Setter Property="Template">
 

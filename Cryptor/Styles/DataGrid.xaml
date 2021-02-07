@@ -6,7 +6,7 @@
 
             <Setter Property="Foreground" Value="#CCCCCC" />
 
-            <Setter Property="Background" Value="{Binding Path=Background}" />
+            <Setter Property="Background" Value="{Binding Background, IsAsync=True, Source={RelativeSource Self}}" />
 
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
 
@@ -15,12 +15,6 @@
     </Style>
 
     <Style x:Key="CellStyle" TargetType="{x:Type DataGridCell}">
-
-        <Style.Setters>
-
-            <Setter Property="Background" Value="{Binding Path=Background}" />
-
-        </Style.Setters>
 
         <Style.Triggers>
 
