@@ -99,8 +99,8 @@ namespace Cryptor.Data
 
                 try
                 {
-                    using (FileStream fstream = new FileStream(FullPath, FileMode.Open, FileAccess.Read, FileShare.None))
-                    using (FileStream _fstream = new FileStream(newFile, FileMode.OpenOrCreate, FileAccess.Write, FileShare.None))
+                    using (FileStream fstream = new(FullPath, FileMode.Open, FileAccess.Read, FileShare.None))
+                    using (FileStream _fstream = new(newFile, FileMode.OpenOrCreate, FileAccess.Write, FileShare.None))
                     {
                         encryption.Apply(fstream, _fstream, BufferSize);
                     }
@@ -114,7 +114,7 @@ namespace Cryptor.Data
 
                     Encryption = encryption.GetType();
 
-                    PropertyChanged?.BeginInvoke(this, new PropertyChangedEventArgs("Encryption"), null, null);
+                    PropertyChanged?.BeginInvoke(this, new("Encryption"), null, null);
                 }
                 catch (Exception)
                 {
@@ -142,8 +142,8 @@ namespace Cryptor.Data
 
                 try
                 {
-                    using (FileStream fstream = new FileStream(FullPath, FileMode.Open, FileAccess.Read, FileShare.None))
-                    using (FileStream _fstream = new FileStream(newFile, FileMode.OpenOrCreate, FileAccess.Write, FileShare.None))
+                    using (FileStream fstream = new(FullPath, FileMode.Open, FileAccess.Read, FileShare.None))
+                    using (FileStream _fstream = new(newFile, FileMode.OpenOrCreate, FileAccess.Write, FileShare.None))
                     {
                         encryption.Remove(fstream, _fstream, BufferSize);
                     }
@@ -157,7 +157,7 @@ namespace Cryptor.Data
 
                     Encryption = EncryptionType.None;
 
-                    PropertyChanged?.BeginInvoke(this, new PropertyChangedEventArgs("Encryption"), null, null);
+                    PropertyChanged?.BeginInvoke(this, new("Encryption"), null, null);
                 }
                 catch (Exception)
                 {
@@ -183,7 +183,7 @@ namespace Cryptor.Data
 
                 CryptoTask?.Dispose();
 
-                CryptoTask = new FileTask<FileTaskResult<CryptoStatus>>(this, () =>
+                CryptoTask = new(this, () =>
                 {
                     string newFile = $"{FullPath}.encrypted";
 
@@ -195,10 +195,10 @@ namespace Cryptor.Data
                     {
                         Encryption = EncryptionType.Encrypting;
 
-                        PropertyChanged?.BeginInvoke(this, new PropertyChangedEventArgs("Encryption"), null, null);
+                        PropertyChanged?.BeginInvoke(this, new("Encryption"), null, null);
 
-                        using (FileStream fstream = new FileStream(FullPath, FileMode.Open, FileAccess.Read, FileShare.None))
-                        using (FileStream _fstream = new FileStream(newFile, FileMode.OpenOrCreate, FileAccess.Write, FileShare.None))
+                        using (FileStream fstream = new(FullPath, FileMode.Open, FileAccess.Read, FileShare.None))
+                        using (FileStream _fstream = new(newFile, FileMode.OpenOrCreate, FileAccess.Write, FileShare.None))
                         {
                             encryption.Apply(fstream, _fstream, CryptoTask.TokenSource.Token, BufferSize);
                         }
@@ -228,9 +228,9 @@ namespace Cryptor.Data
                             status = CryptoStatus.Canceled;
                         }
 
-                        PropertyChanged?.BeginInvoke(this, new PropertyChangedEventArgs("Encryption"), null, null);
+                        PropertyChanged?.BeginInvoke(this, new("Encryption"), null, null);
 
-                        return new FileTaskResult<CryptoStatus>(status, "Operation Completed");
+                        return new(status, "Operation Completed");
                     }
                     catch (Exception ex)
                     {
@@ -241,9 +241,9 @@ namespace Cryptor.Data
 
                         Encryption = GetEncryption();
 
-                        PropertyChanged?.BeginInvoke(this, new PropertyChangedEventArgs("Encryption"), null, null);
+                        PropertyChanged?.BeginInvoke(this, new("Encryption"), null, null);
 
-                        return new FileTaskResult<CryptoStatus>(CryptoStatus.Failed, ex.Message);
+                        return new(CryptoStatus.Failed, ex.Message);
                     }
                     finally
                     {
@@ -267,7 +267,7 @@ namespace Cryptor.Data
 
                 CryptoTask?.Dispose();
 
-                CryptoTask = new FileTask<FileTaskResult<CryptoStatus>>(this, () =>
+                CryptoTask = new(this, () =>
                 {
                     string newFile = $"{FullPath}.decrypted";
 
@@ -279,10 +279,10 @@ namespace Cryptor.Data
                     {
                         Encryption = EncryptionType.Decrypting;
 
-                        PropertyChanged?.BeginInvoke(this, new PropertyChangedEventArgs("Encryption"), null, null);
+                        PropertyChanged?.BeginInvoke(this, new("Encryption"), null, null);
 
-                        using (FileStream fstream = new FileStream(FullPath, FileMode.Open, FileAccess.Read, FileShare.None))
-                        using (FileStream _fstream = new FileStream(newFile, FileMode.OpenOrCreate, FileAccess.Write, FileShare.None))
+                        using (FileStream fstream = new(FullPath, FileMode.Open, FileAccess.Read, FileShare.None))
+                        using (FileStream _fstream = new(newFile, FileMode.OpenOrCreate, FileAccess.Write, FileShare.None))
                         {
                             encryption.Remove(fstream, _fstream, CryptoTask.TokenSource.Token, BufferSize);
                         }
@@ -312,9 +312,9 @@ namespace Cryptor.Data
                             status = CryptoStatus.Canceled;
                         }
 
-                        PropertyChanged?.BeginInvoke(this, new PropertyChangedEventArgs("Encryption"), null, null);
+                        PropertyChanged?.BeginInvoke(this, new("Encryption"), null, null);
 
-                        return new FileTaskResult<CryptoStatus>(status, "Operation Completed");
+                        return new(status, "Operation Completed");
                     }
                     catch (Exception ex)
                     {
@@ -325,9 +325,9 @@ namespace Cryptor.Data
 
                         Encryption = GetEncryption();
 
-                        PropertyChanged?.BeginInvoke(this, new PropertyChangedEventArgs("Encryption"), null, null);
+                        PropertyChanged?.BeginInvoke(this, new("Encryption"), null, null);
 
-                        return new FileTaskResult<CryptoStatus>(CryptoStatus.Failed, ex.Message);
+                        return new(CryptoStatus.Failed, ex.Message);
                     }
                     finally
                     {
@@ -352,7 +352,7 @@ namespace Cryptor.Data
         {
             try
             {
-                using FileStream fstream = new FileStream(FullPath, FileMode.Open, FileAccess.Read, FileShare.None);
+                using FileStream fstream = new(FullPath, FileMode.Open, FileAccess.Read, FileShare.None);
 
                 byte[] header = new byte[4];
 
@@ -360,7 +360,7 @@ namespace Cryptor.Data
 
                 if (readBytes > 0)
                 {
-                    String data = new String(header, 0, readBytes);
+                    String data = new(header, 0, readBytes);
 
                     string[] dataTypes = data.Value.Split(new[] { "\n" }, StringSplitOptions.RemoveEmptyEntries);
 

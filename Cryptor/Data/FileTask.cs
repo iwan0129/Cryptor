@@ -34,9 +34,9 @@ namespace Cryptor.Data
         {
             FileSource = fileSource;
 
-            TokenSource = new CancellationTokenSource();
+            TokenSource = new();
 
-            Task = new Task<T>((_) => func(), state, TokenSource.Token);
+            Task = new((_) => func(), state, TokenSource.Token);
 
             Callback = callback;
 

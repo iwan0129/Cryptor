@@ -30,12 +30,12 @@ namespace Cryptor.Encryption
         {
             if (key.Length < Salt.Length)
             {
-                throw new Exception("The Encryption Key Cannot Be Less Than 8 Chars");
+                throw new("The Encryption Key Cannot Be Less Than 8 Chars");
             }
 
             Key = key;
 
-            using Rfc2898DeriveBytes rfcGenerator = new Rfc2898DeriveBytes(key, Salt, 1000);
+            using Rfc2898DeriveBytes rfcGenerator = new(key, Salt, 1000);
 
             AESCryptor = new AesCryptoServiceProvider()
             {
@@ -79,7 +79,7 @@ namespace Cryptor.Encryption
         public byte[] Apply(byte[] data, int offset, int length)
         {
             using (MemoryStream memstream = new MemoryStream())
-            using (CryptoStream cstream = new CryptoStream(memstream, AESCryptor.CreateEncryptor(), CryptoStreamMode.Write))
+            using (CryptoStream cstream = new(memstream, AESCryptor.CreateEncryptor(), CryptoStreamMode.Write))
             {
                 cstream.Write(data, offset, length);
 
@@ -92,7 +92,7 @@ namespace Cryptor.Encryption
         public byte[] Remove(byte[] data, int offset, int length)
         {
             using (MemoryStream memstream = new MemoryStream())
-            using (CryptoStream cstream = new CryptoStream(memstream, AESCryptor.CreateDecryptor(), CryptoStreamMode.Write))
+            using (CryptoStream cstream = new(memstream, AESCryptor.CreateDecryptor(), CryptoStreamMode.Write))
             {
                 cstream.Write(data, offset, length);
 
@@ -104,7 +104,7 @@ namespace Cryptor.Encryption
 
         public void Apply(FileStream fInput, FileStream fOutput, int bufferSize = 65536)
         {
-            using (CryptoStream cstream = new CryptoStream(fOutput, AESCryptor.CreateEncryptor(), CryptoStreamMode.Write))
+            using (CryptoStream cstream = new(fOutput, AESCryptor.CreateEncryptor(), CryptoStreamMode.Write))
             {
                 byte[] header = new String($"{(int)GetType()}\n").ToArray();
 
@@ -129,7 +129,7 @@ namespace Cryptor.Encryption
         {
             fInput.Seek(4, SeekOrigin.Begin);
 
-            using (CryptoStream cstream = new CryptoStream(fInput, AESCryptor.CreateDecryptor(), CryptoStreamMode.Read))
+            using (CryptoStream cstream = new(fInput, AESCryptor.CreateDecryptor(), CryptoStreamMode.Read))
             {
                 byte[] buffer = new byte[bufferSize];
 
@@ -146,7 +146,7 @@ namespace Cryptor.Encryption
         {
             try
             {
-                using (CryptoStream cstream = new CryptoStream(fOutput, AESCryptor.CreateEncryptor(), CryptoStreamMode.Write))
+                using (CryptoStream cstream = new(fOutput, AESCryptor.CreateEncryptor(), CryptoStreamMode.Write))
                 {
 
                     byte[] header = new String($"{(int)GetType()}\n").ToArray();
@@ -180,7 +180,7 @@ namespace Cryptor.Encryption
             {
                 fInput.Seek(4, SeekOrigin.Begin);
 
-                using (CryptoStream cstream = new CryptoStream(fInput, AESCryptor.CreateDecryptor(), CryptoStreamMode.Read))
+                using (CryptoStream cstream = new(fInput, AESCryptor.CreateDecryptor(), CryptoStreamMode.Read))
                 {
                     byte[] buffer = new byte[bufferSize];
 
@@ -202,16 +202,16 @@ namespace Cryptor.Encryption
         {
             if (key.Length < Salt.Length)
             {
-                throw new Exception("The Encryption Key Cannot Be Less Than 8 Chars");
+                throw new("The Encryption Key Cannot Be Less Than 8 Chars");
             }
 
             AESCryptor?.Dispose();
 
             Key = key;
 
-            using Rfc2898DeriveBytes rfcGenerator = new Rfc2898DeriveBytes(key, Salt, 1000);
+            using Rfc2898DeriveBytes rfcGenerator = new(key, Salt, 1000);
 
-            AESCryptor = new AesCryptoServiceProvider()
+            AESCryptor = new()
             {
                 Mode = CipherMode.CBC,
                 Padding = PaddingMode.PKCS7

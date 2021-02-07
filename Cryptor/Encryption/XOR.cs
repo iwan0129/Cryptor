@@ -27,12 +27,12 @@ namespace Cryptor.Encryption
         {
             if (key.Length < Salt.Length)
             {
-                throw new Exception("The Encryption Key Cannot Be Less Than 8 Chars");
+                throw new("The Encryption Key Cannot Be Less Than 8 Chars");
             }
 
             Key = key;
 
-            Rfc2898DeriveBytes rfcGenerator = new Rfc2898DeriveBytes(key, Salt, 1000);
+            Rfc2898DeriveBytes rfcGenerator = new(key, Salt, 1000);
 
             rfcGenerator.GetBytes(key.Length);
 
@@ -83,12 +83,12 @@ namespace Cryptor.Encryption
         {
             if (key.Length < Salt.Length)
             {
-                throw new Exception("The Encryption Key Cannot Be Less Than 8 Chars");
+                throw new("The Encryption Key Cannot Be Less Than 8 Chars");
             }
 
             Key = key;
 
-            Rfc2898DeriveBytes rfcGenerator = new Rfc2898DeriveBytes(key, Salt, 1000);
+            Rfc2898DeriveBytes rfcGenerator = new(key, Salt, 1000);
 
             rfcGenerator.GetBytes(key.Length);
 

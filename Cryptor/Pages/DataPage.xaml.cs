@@ -15,7 +15,7 @@ namespace Cryptor.Pages
     {
         private IEncryption Encryption;
 
-        private String Data = new String();
+        private String Data = new();
 
         public DataPage()
         {

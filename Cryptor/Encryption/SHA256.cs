@@ -9,7 +9,7 @@ namespace Cryptor.Encryption
 
         public SHA256()
         {
-            SHA = new SHA256Managed();
+            SHA = new();
         }
 
         ~SHA256()

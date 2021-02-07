@@ -17,7 +17,7 @@ namespace Cryptor.Pages
     /// </summary>
     public partial class FilePage : Page
     {
-        private readonly OpenFileDialog OFD = new OpenFileDialog()
+        private readonly OpenFileDialog OFD = new()
         {
             Multiselect = true
         };
@@ -63,7 +63,7 @@ namespace Cryptor.Pages
 
             BufferSizeBox.Text = "65536";
 
-            Files = new List<FileView>();
+            Files = new();
 
             FileGrid.ItemsSource = Files;
         }
@@ -120,7 +120,7 @@ namespace Cryptor.Pages
             {
                 foreach (string filePath in OFD.FileNames)
                 {
-                    Files.Add(new FileView(filePath));
+                    Files.Add(new(filePath));
                 }
 
                 Dispatcher.BeginInvoke((Action)(() =>
