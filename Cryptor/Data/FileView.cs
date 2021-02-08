@@ -333,7 +333,7 @@ namespace Cryptor.Data
                     {
                         RunningCryptoOperation = false;
                     }
-                }, callback, this);
+                }, callback, state);
 
                 CryptoTask.Start();
 
