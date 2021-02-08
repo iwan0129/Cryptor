@@ -2,6 +2,8 @@
 using System;
 using System.ComponentModel;
 using System.IO;
+using System.Security.Cryptography;
+using System.Threading;
 using System.Threading.Tasks;
 using String = Cryptor.Converters.String;
 
@@ -23,6 +25,10 @@ namespace Cryptor.Data
 
         private string _FullPath;
 
+        private EncryptionType _Encryption;
+
+        private string _Progress;
+
         private bool Disposed;
 
         public static int BufferSize { get; set; } = 65536;
@@ -35,7 +41,9 @@ namespace Cryptor.Data
 
             set
             {
+                _FileName = value;
 
+                PropertyChanged?.BeginInvoke(this, new(nameof(FileName)), null, null);
             }
         }
 
@@ -45,7 +53,9 @@ namespace Cryptor.Data
 
             set
             {
+                _FileType = value;
 
+                PropertyChanged?.BeginInvoke(this, new(nameof(FileType)), null, null);
             }
         }
 
@@ -55,13 +65,37 @@ namespace Cryptor.Data
 
             set
             {
+                _FullPath = value;
 
+                PropertyChanged?.BeginInvoke(this, new(nameof(FullPath)), null, null);
             }
         }
 
-        public EncryptionType Encryption { get; private set; }
+        public string Progress
+        {
+            get => _Progress;
 
-        public bool RunningCryptoOperation { get; private set; }
+            set
+            {
+                _Progress = value;
+
+                PropertyChanged?.BeginInvoke(this, new(nameof(Progress)), null, null);
+            }
+        }
+
+        public EncryptionType Encryption
+        {
+            get => _Encryption;
+
+            set
+            {
+                _Encryption = value;
+
+                PropertyChanged?.BeginInvoke(this, new(nameof(Encryption)), null, null);
+            }
+        }
+
+        public bool RunningCryptoOperation { get; set; }
 
         public FileTask<FileTaskResult<CryptoStatus>> CryptoTask { get; private set; }
 
@@ -69,11 +103,11 @@ namespace Cryptor.Data
         {
             if (File.Exists(filePath))
             {
-                _FullPath = filePath;
+                FullPath = filePath;
 
-                _FileName = Path.GetFileNameWithoutExtension(filePath);
+                FileName = Path.GetFileNameWithoutExtension(filePath);
 
-                _FileType = Path.GetExtension(filePath);
+                FileType = Path.GetExtension(filePath);
 
                 Encryption = GetEncryption();
             }
@@ -83,13 +117,12 @@ namespace Cryptor.Data
         {
             return Encryption switch
             {
-                EncryptionType.None => false,
-                EncryptionType.Unknown => false,
+                EncryptionType.None or EncryptionType.Unknown => false,
                 _ => true
             };
         }
 
-        public void Encrypt(IFileEncryption encryption, bool replaceFile = false)
+        public void Encrypt(IEncryption encryption, bool replaceFile = false)
         {
             if (encryption != null)
             {
@@ -99,10 +132,32 @@ namespace Cryptor.Data
 
                 try
                 {
-                    using (FileStream fstream = new(FullPath, FileMode.Open, FileAccess.Read, FileShare.None))
-                    using (FileStream _fstream = new(newFile, FileMode.OpenOrCreate, FileAccess.Write, FileShare.None))
+                    using (FileStream fInput = new(FullPath, FileMode.Open, FileAccess.Read, FileShare.None))
+                    using (FileStream fOutput = new(newFile, FileMode.OpenOrCreate, FileAccess.Write, FileShare.None))
+                    using (CryptoStream cstream = new(fOutput, encryption.CreateEncryptor(), CryptoStreamMode.Write))
                     {
-                        encryption.Apply(fstream, _fstream, BufferSize);
+                        byte[] header = new String($"{(int)encryption.GetType()}\n").ToArray();
+
+                        fOutput.Write(header, 0, header.Length);
+
+                        fOutput.Flush();
+
+                        byte[] buffer = new byte[BufferSize];
+
+                        int readBytes;
+
+                        float offset = 0;
+
+                        while ((readBytes = fInput.Read(buffer, 0, buffer.Length)) > 0)
+                        {
+                            offset += readBytes;
+
+                            Progress = (offset / fInput.Length * 100).ToString("0.##\\%");
+
+                            cstream.Write(buffer, 0, readBytes);
+                        }
+
+                        cstream.FlushFinalBlock();
                     }
 
                     if (replaceFile)
@@ -113,8 +168,6 @@ namespace Cryptor.Data
                     }
 
                     Encryption = encryption.GetType();
-
-                    PropertyChanged?.BeginInvoke(this, new("Encryption"), null, null);
                 }
                 catch (Exception)
                 {
@@ -132,7 +185,7 @@ namespace Cryptor.Data
             }
         }
 
-        public void Decrypt(IFileEncryption encryption, bool replaceFile = false)
+        public void Decrypt(IEncryption encryption, bool replaceFile = false)
         {
             if (encryption != null)
             {
@@ -142,10 +195,26 @@ namespace Cryptor.Data
 
                 try
                 {
-                    using (FileStream fstream = new(FullPath, FileMode.Open, FileAccess.Read, FileShare.None))
-                    using (FileStream _fstream = new(newFile, FileMode.OpenOrCreate, FileAccess.Write, FileShare.None))
+                    using (FileStream fInput = new(FullPath, FileMode.Open, FileAccess.Read, FileShare.None))
+                    using (FileStream fOutput = new(newFile, FileMode.OpenOrCreate, FileAccess.Write, FileShare.None))
+                    using (CryptoStream cstream = new(fInput, encryption.CreateDecryptor(), CryptoStreamMode.Read))
                     {
-                        encryption.Remove(fstream, _fstream, BufferSize);
+                        fInput.Seek(4, SeekOrigin.Begin);
+
+                        byte[] buffer = new byte[BufferSize];
+
+                        int readBytes;
+
+                        float offset = 0;
+
+                        while ((readBytes = cstream.Read(buffer, 0, buffer.Length)) > 0)
+                        {
+                            offset += readBytes;
+
+                            Progress = (offset / fInput.Length * 100).ToString("0.##\\%");
+
+                            fOutput.Write(buffer, 0, readBytes);
+                        }
                     }
 
                     if (replaceFile)
@@ -156,8 +225,6 @@ namespace Cryptor.Data
                     }
 
                     Encryption = EncryptionType.None;
-
-                    PropertyChanged?.BeginInvoke(this, new("Encryption"), null, null);
                 }
                 catch (Exception)
                 {
@@ -175,7 +242,7 @@ namespace Cryptor.Data
             }
         }
 
-        public IAsyncResult BeginEncrypt(IFileEncryption encryption, bool replaceFile = false, AsyncCallback callback = null, object state = null)
+        public IAsyncResult BeginEncrypt(IEncryption encryption, bool replaceFile = false, AsyncCallback callback = null, object state = null)
         {
             if (encryption != null)
             {
@@ -195,12 +262,34 @@ namespace Cryptor.Data
                     {
                         Encryption = EncryptionType.Encrypting;
 
-                        PropertyChanged?.BeginInvoke(this, new("Encryption"), null, null);
-
-                        using (FileStream fstream = new(FullPath, FileMode.Open, FileAccess.Read, FileShare.None))
-                        using (FileStream _fstream = new(newFile, FileMode.OpenOrCreate, FileAccess.Write, FileShare.None))
+                        using (FileStream fInput = new(FullPath, FileMode.Open, FileAccess.Read, FileShare.None))
+                        using (FileStream fOutput = new(newFile, FileMode.OpenOrCreate, FileAccess.Write, FileShare.None))
+                        using (CryptoStream cstream = new(fOutput, encryption.CreateEncryptor(), CryptoStreamMode.Write))
                         {
-                            encryption.Apply(fstream, _fstream, CryptoTask.TokenSource.Token, BufferSize);
+                            byte[] header = new String($"{(int)encryption.GetType()}\n").ToArray();
+
+                            fOutput.Write(header, 0, header.Length);
+
+                            fOutput.Flush();
+
+                            byte[] buffer = new byte[BufferSize];
+
+                            int readBytes;
+
+                            float offset = 0;
+
+                            while (!CryptoTask.TokenSource.IsCancellationRequested && (readBytes = fInput.Read(buffer, 0, buffer.Length)) > 0)
+                            {
+                                offset += readBytes;
+
+                                Progress = (offset / fInput.Length * 100).ToString("0.##\\%");
+
+                                cstream.Write(buffer, 0, readBytes);
+
+                                Thread.Sleep(5);
+                            }
+
+                            cstream.FlushFinalBlock();
                         }
 
                         if (!CryptoTask.TokenSource.IsCancellationRequested)
@@ -228,8 +317,6 @@ namespace Cryptor.Data
                             status = CryptoStatus.Canceled;
                         }
 
-                        PropertyChanged?.BeginInvoke(this, new("Encryption"), null, null);
-
                         return new(status, "Operation Completed");
                     }
                     catch (Exception ex)
@@ -241,13 +328,13 @@ namespace Cryptor.Data
 
                         Encryption = GetEncryption();
 
-                        PropertyChanged?.BeginInvoke(this, new("Encryption"), null, null);
-
-                        return new(CryptoStatus.Failed, ex.Message);
+                        return new(CryptoStatus.Failed, ex);
                     }
                     finally
                     {
                         RunningCryptoOperation = false;
+
+                        Progress = null;
                     }
                 }, callback, state);
 
@@ -259,7 +346,7 @@ namespace Cryptor.Data
             return null;
         }
 
-        public IAsyncResult BeginDecrypt(IFileEncryption encryption, bool replaceFile = false, AsyncCallback callback = null, object state = null)
+        public IAsyncResult BeginDecrypt(IEncryption encryption, bool replaceFile = false, AsyncCallback callback = null, object state = null)
         {
             if (encryption != null)
             {
@@ -279,12 +366,28 @@ namespace Cryptor.Data
                     {
                         Encryption = EncryptionType.Decrypting;
 
-                        PropertyChanged?.BeginInvoke(this, new("Encryption"), null, null);
-
-                        using (FileStream fstream = new(FullPath, FileMode.Open, FileAccess.Read, FileShare.None))
-                        using (FileStream _fstream = new(newFile, FileMode.OpenOrCreate, FileAccess.Write, FileShare.None))
+                        using (FileStream fInput = new(FullPath, FileMode.Open, FileAccess.Read, FileShare.None))
+                        using (FileStream fOutput = new(newFile, FileMode.OpenOrCreate, FileAccess.Write, FileShare.None))
+                        using (CryptoStream cstream = new(fInput, encryption.CreateDecryptor(), CryptoStreamMode.Read))
                         {
-                            encryption.Remove(fstream, _fstream, CryptoTask.TokenSource.Token, BufferSize);
+                            fInput.Seek(4, SeekOrigin.Begin);
+
+                            byte[] buffer = new byte[BufferSize];
+
+                            int readBytes;
+
+                            float offset = 0;
+
+                            while (!CryptoTask.TokenSource.IsCancellationRequested && (readBytes = cstream.Read(buffer, 0, buffer.Length)) > 0)
+                            {
+                                offset += readBytes;
+
+                                Progress = (offset / fInput.Length * 100).ToString("0.##\\%");
+
+                                fOutput.Write(buffer, 0, readBytes);
+
+                                Thread.Sleep(5);
+                            }
                         }
 
                         if (!CryptoTask.TokenSource.IsCancellationRequested)
@@ -312,8 +415,6 @@ namespace Cryptor.Data
                             status = CryptoStatus.Canceled;
                         }
 
-                        PropertyChanged?.BeginInvoke(this, new("Encryption"), null, null);
-
                         return new(status, "Operation Completed");
                     }
                     catch (Exception ex)
@@ -325,13 +426,13 @@ namespace Cryptor.Data
 
                         Encryption = GetEncryption();
 
-                        PropertyChanged?.BeginInvoke(this, new("Encryption"), null, null);
-
-                        return new(CryptoStatus.Failed, ex.Message);
+                        return new(CryptoStatus.Failed, ex);
                     }
                     finally
                     {
                         RunningCryptoOperation = false;
+
+                        Progress = null;
                     }
                 }, callback, state);
 
@@ -389,7 +490,7 @@ namespace Cryptor.Data
 
                 }
 
-                _FileName = _FileType = _FullPath = null;
+                FileName = FileType = FullPath = null;
 
                 Encryption = EncryptionType.None;
             }

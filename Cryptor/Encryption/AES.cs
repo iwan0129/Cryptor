@@ -1,12 +1,10 @@
 ﻿using System;
 using System.IO;
 using System.Security.Cryptography;
-using System.Threading;
-using String = Cryptor.Converters.String;
 
 namespace Cryptor.Encryption
 {
-    internal class AES : IEncryption, IFileEncryption
+    internal class AES : IEncryption
     {
         private readonly byte[] Salt =
         {
@@ -102,102 +100,6 @@ namespace Cryptor.Encryption
             }
         }
 
-        public void Apply(FileStream fInput, FileStream fOutput, int bufferSize = 65536)
-        {
-            using (CryptoStream cstream = new(fOutput, AESCryptor.CreateEncryptor(), CryptoStreamMode.Write))
-            {
-                byte[] header = new String($"{(int)GetType()}\n").ToArray();
-
-                fOutput.Write(header, 0, header.Length);
-
-                fOutput.Flush();
-
-                byte[] buffer = new byte[bufferSize];
-
-                int readBytes;
-
-                while ((readBytes = fInput.Read(buffer, 0, buffer.Length)) > 0)
-                {
-                    cstream.Write(buffer, 0, readBytes);
-                }
-
-                cstream.FlushFinalBlock();
-            }
-        }
-
-        public void Remove(FileStream fInput, FileStream fOutput, int bufferSize = 65536)
-        {
-            fInput.Seek(4, SeekOrigin.Begin);
-
-            using (CryptoStream cstream = new(fInput, AESCryptor.CreateDecryptor(), CryptoStreamMode.Read))
-            {
-                byte[] buffer = new byte[bufferSize];
-
-                int readBytes;
-
-                while ((readBytes = cstream.Read(buffer, 0, buffer.Length)) > 0)
-                {
-                    fOutput.Write(buffer, 0, readBytes);
-                }
-            }
-        }
-
-        public void Apply(FileStream fInput, FileStream fOutput, CancellationToken token, int bufferSize = 65536)
-        {
-            try
-            {
-                using (CryptoStream cstream = new(fOutput, AESCryptor.CreateEncryptor(), CryptoStreamMode.Write))
-                {
-
-                    byte[] header = new String($"{(int)GetType()}\n").ToArray();
-
-                    fOutput.Write(header, 0, header.Length);
-
-                    fOutput.Flush();
-
-                    byte[] buffer = new byte[bufferSize];
-
-                    int readBytes;
-
-                    while (!token.IsCancellationRequested && (readBytes = fInput.Read(buffer, 0, buffer.Length)) > 0)
-                    {
-                        cstream.Write(buffer, 0, readBytes);
-                    }
-
-                    cstream.FlushFinalBlock();
-                }
-
-            }
-            catch (Exception) when (token.IsCancellationRequested)
-            {
-
-            }
-        }
-
-        public void Remove(FileStream fInput, FileStream fOutput, CancellationToken token, int bufferSize = 65536)
-        {
-            try
-            {
-                fInput.Seek(4, SeekOrigin.Begin);
-
-                using (CryptoStream cstream = new(fInput, AESCryptor.CreateDecryptor(), CryptoStreamMode.Read))
-                {
-                    byte[] buffer = new byte[bufferSize];
-
-                    int readBytes;
-
-                    while (!token.IsCancellationRequested && (readBytes = cstream.Read(buffer, 0, buffer.Length)) > 0)
-                    {
-                        fOutput.Write(buffer, 0, readBytes);
-                    }
-                }
-            }
-            catch (Exception) when (token.IsCancellationRequested)
-            {
-
-            }
-        }
-
         public void ChangeKey(string key)
         {
             if (key.Length < Salt.Length)
@@ -260,6 +162,16 @@ namespace Cryptor.Encryption
         public override string ToString()
         {
             return $"Encryption:{(int)GetType()},EncryptionKey:{Key}";
+        }
+
+        public ICryptoTransform CreateEncryptor()
+        {
+            return AESCryptor.CreateEncryptor();
+        }
+
+        public ICryptoTransform CreateDecryptor()
+        {
+            return AESCryptor.CreateDecryptor();
         }
     }
 }

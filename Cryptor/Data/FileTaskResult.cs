@@ -6,9 +6,9 @@ namespace Cryptor.Data
     {
         public T Result { get; set; }
 
-        public string Data { get; set; }
+        public object Data { get; set; }
 
-        public FileTaskResult(T result, string data = null)
+        public FileTaskResult(T result, object data = null)
         {
             Result = result;
 

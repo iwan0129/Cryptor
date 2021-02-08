@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Security.Cryptography;
 
 namespace Cryptor.Encryption
 {
@@ -11,6 +12,10 @@ namespace Cryptor.Encryption
         string GetKey();
 
         void ChangeKey(string key);
+
+        ICryptoTransform CreateEncryptor();
+
+        ICryptoTransform CreateDecryptor();
 
         EncryptionType GetType();
     }

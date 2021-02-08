@@ -1,5 +1,7 @@
 ﻿using System.Collections;
+using System.ComponentModel;
 using System.Linq;
+using System.Windows.Controls;
 using System.Windows.Input;
 
 namespace Cryptor.Tools
@@ -32,10 +34,21 @@ namespace Cryptor.Tools
             return array;
         }
 
-
         public static bool EqualsOneOf<T>(this T obj, params T[] objects)
         {
             return objects.Contains(obj);
+        }
+
+        public static void RefreshSortDescriptions(this DataGrid dataGrid)
+        {
+            SortDescription[] sortDescriptions = dataGrid.Items.SortDescriptions.ToArray();
+
+            dataGrid.Items.SortDescriptions.Clear();
+
+            foreach (SortDescription sortDescription in sortDescriptions)
+            {
+                dataGrid.Items.SortDescriptions.Add(sortDescription);
+            }
         }
     }
 }

@@ -128,5 +128,15 @@ namespace Cryptor.Encryption
         {
             return $"Encryption:{(int)GetType()},EncryptionKey:{Key}";
         }
+
+        public ICryptoTransform CreateEncryptor()
+        {
+            return null;
+        }
+
+        public ICryptoTransform CreateDecryptor()
+        {
+            return null;
+        }
     }
 }

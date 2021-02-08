@@ -44,6 +44,16 @@ namespace Cryptor.Encryption
             return EncryptionType.SHA256;
         }
 
+        public ICryptoTransform CreateEncryptor()
+        {
+            return null;
+        }
+
+        public ICryptoTransform CreateDecryptor()
+        {
+            return null;
+        }
+
         protected virtual void Dispose(bool disposing)
         {
             if (!Disposed)

@@ -4,6 +4,7 @@ using Cryptor.Tools;
 using Microsoft.Win32;
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
@@ -41,7 +42,7 @@ namespace Cryptor.Pages
 
         private readonly List<FileView> Files;
 
-        private IFileEncryption Encryption;
+        private IEncryption Encryption;
 
         public FilePage()
         {
@@ -79,8 +80,8 @@ namespace Cryptor.Pages
                 switch (taskResult.Result)
                 {
                     case CryptoStatus.Failed:
-
-                        MessageBox.Show(taskResult.Data, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                        
+                        MessageBox.Show(((Exception)taskResult.Data).Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
 
                         break;
                 }
@@ -103,7 +104,7 @@ namespace Cryptor.Pages
                 {
                     case CryptoStatus.Failed:
 
-                        MessageBox.Show(taskResult.Data, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                        MessageBox.Show(((Exception)taskResult.Data).Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
 
                         break;
                 }
@@ -118,32 +119,36 @@ namespace Cryptor.Pages
         {
             if (OFD.ShowDialog() ?? false)
             {
-                foreach (string filePath in OFD.FileNames)
-                {
-                    Files.Add(new(filePath));
-                }
-
                 Dispatcher.BeginInvoke((Action)(() =>
                 {
+                    foreach (string filePath in OFD.FileNames)
+                    {
+                        Files.Add(new(filePath));
+                    }
+
                     FileGrid.CommitEdit(DataGridEditingUnit.Row, true);
 
                     FileGrid.Items.Refresh();
+
+                    FileGrid.RefreshSortDescriptions();
                 }), DispatcherPriority.Background);
             }
         }
 
         private void RemoveFilesButton_Click(object sender, RoutedEventArgs e)
         {
-            foreach (FileView file in FileGrid.SelectedItems.ToArray<FileView>())
-            {
-                Files.Remove(file);
-            }
-
             Dispatcher.BeginInvoke((Action)(() =>
             {
+                foreach (FileView file in FileGrid.SelectedItems.ToArray<FileView>())
+                {
+                    Files.Remove(file);
+                }
+
                 FileGrid.CommitEdit(DataGridEditingUnit.Row, true);
 
                 FileGrid.Items.Refresh();
+
+                FileGrid.RefreshSortDescriptions();
             }), DispatcherPriority.Background);
         }
 
