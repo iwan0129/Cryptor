@@ -39,15 +39,15 @@ namespace Cryptor.Tools
             return objects.Contains(obj);
         }
 
-        public static void RefreshSortDescriptions(this DataGrid dataGrid)
+        public static void RefreshSortDescriptions(this ItemCollection itemCollection)
         {
-            SortDescription[] sortDescriptions = dataGrid.Items.SortDescriptions.ToArray();
+            SortDescription[] sortDescriptions = itemCollection.SortDescriptions.ToArray();
 
-            dataGrid.Items.SortDescriptions.Clear();
+            itemCollection.SortDescriptions.Clear();
 
             foreach (SortDescription sortDescription in sortDescriptions)
             {
-                dataGrid.Items.SortDescriptions.Add(sortDescription);
+                itemCollection.SortDescriptions.Add(sortDescription);
             }
         }
     }

@@ -130,7 +130,7 @@ namespace Cryptor.Pages
 
                     FileGrid.Items.Refresh();
 
-                    FileGrid.RefreshSortDescriptions();
+                    FileGrid.Items.RefreshSortDescriptions();
                 }), DispatcherPriority.Background);
             }
         }
@@ -148,7 +148,7 @@ namespace Cryptor.Pages
 
                 FileGrid.Items.Refresh();
 
-                FileGrid.RefreshSortDescriptions();
+                FileGrid.Items.RefreshSortDescriptions();
             }), DispatcherPriority.Background);
         }
 
