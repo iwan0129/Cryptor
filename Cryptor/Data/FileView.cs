@@ -95,7 +95,7 @@ namespace Cryptor.Data
             }
         }
 
-        public bool RunningCryptoOperation { get; set; }
+        public bool RunningCryptoOperation { get; private set; }
 
         public FileTask<FileTaskResult<CryptoStatus>> CryptoTask { get; private set; }
 
