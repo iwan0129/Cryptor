@@ -1,6 +1,8 @@
 ﻿using System.Collections;
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Linq;
+using System.Threading;
 using System.Windows.Controls;
 using System.Windows.Input;
 
@@ -37,6 +39,25 @@ namespace Cryptor.Tools
         public static bool EqualsOneOf<T>(this T obj, params T[] objects)
         {
             return objects.Contains(obj);
+        }
+
+        public static void Sleep(int delay, CancellationTokenSource token = null)
+        {
+            Stopwatch stopWatch = new Stopwatch();
+
+            stopWatch.Start();
+
+            while (stopWatch.ElapsedMilliseconds < delay)
+            {
+                if (token?.IsCancellationRequested ?? false)
+                {
+                    break;
+                }
+
+                Thread.Sleep(1);
+            }
+
+            stopWatch.Stop();
         }
 
         public static void RefreshSortDescriptions(this ItemCollection itemCollection)

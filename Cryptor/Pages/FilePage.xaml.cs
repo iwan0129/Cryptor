@@ -37,7 +37,7 @@ namespace Cryptor.Pages
             Key.NumPad9,
             Key.Back,
             Key.Left,
-            Key.Right,
+            Key.Right
         };
 
         private readonly List<FileView> Files;
@@ -52,6 +52,8 @@ namespace Cryptor.Pages
 
             EncryptionKeyBox.Text = Encryption.GetKey();
 
+            FileWriteDelayBox.Text = $"{FileView.FileWriteDelay} ms";
+
             EncryptionTypeBox.ItemsSource = new EncryptionType[]
             {
                 EncryptionType.AES,
@@ -62,7 +64,7 @@ namespace Cryptor.Pages
 
             ReplaceFileBox.IsChecked = true;
 
-            BufferSizeBox.Text = "65536";
+            BufferSizeBox.Text = FileView.BufferSize.ToString();
 
             Files = new();
 
@@ -315,6 +317,32 @@ namespace Cryptor.Pages
             {
                 CancelCryptoTaskButton.Visibility = Visibility.Hidden;
             }
+        }
+
+        private void FileWriteDelayBox_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            if (!string.IsNullOrEmpty(FileWriteDelayBox.Text) && int.TryParse(FileWriteDelayBox.Text, out int delay))
+            {
+                FileView.FileWriteDelay = delay;
+            }
+        }
+
+        private void FileWriteDelayBox_PreviewKeyDown(object sender, KeyEventArgs e)
+        {
+            if (!char.IsDigit(e.Key.ToChar()) && !e.Key.EqualsOneOf(AllowedKeys))
+            {
+                e.Handled = true;
+            }
+        }
+
+        private void FileWriteDelayBox_LostFocus(object sender, RoutedEventArgs e)
+        {
+            FileWriteDelayBox.Text += " ms";
+        }
+
+        private void FileWriteDelayBox_GotFocus(object sender, RoutedEventArgs e)
+        {
+            FileWriteDelayBox.Text = FileWriteDelayBox.Text.Replace(" ms", null);
         }
     }
 }

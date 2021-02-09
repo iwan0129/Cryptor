@@ -1,4 +1,5 @@
 ﻿using Cryptor.Encryption;
+using Cryptor.Tools;
 using System;
 using System.ComponentModel;
 using System.IO;
@@ -32,6 +33,8 @@ namespace Cryptor.Data
         private bool Disposed;
 
         public static int BufferSize { get; set; } = 65536;
+
+        public static int FileWriteDelay { get; set; } = 1;
 
         public event PropertyChangedEventHandler PropertyChanged;
 
@@ -282,7 +285,7 @@ namespace Cryptor.Data
 
                                 cstream.Write(buffer, 0, readBytes);
 
-                                Thread.Sleep(5);
+                                Utilities.Sleep(FileWriteDelay, CryptoTask.TokenSource);
                             }
 
                             cstream.FlushFinalBlock();
@@ -382,7 +385,7 @@ namespace Cryptor.Data
 
                                 fOutput.Write(buffer, 0, readBytes);
 
-                                Thread.Sleep(5);
+                                Utilities.Sleep(FileWriteDelay, CryptoTask.TokenSource);
                             }
                         }
 
