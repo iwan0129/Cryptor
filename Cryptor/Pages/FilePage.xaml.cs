@@ -142,6 +142,8 @@ namespace Cryptor.Pages
                 foreach (FileView file in FileGrid.SelectedItems.ToArray<FileView>())
                 {
                     Files.Remove(file);
+
+                    file.Dispose();
                 }
 
                 FileGrid.CommitEdit(DataGridEditingUnit.Row, true);
