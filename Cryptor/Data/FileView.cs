@@ -188,7 +188,7 @@ namespace Cryptor.Data
 
         public void Decrypt(IEncryption encryption, bool replaceFile = false)
         {
-            if ((encryption?.GetType() ?? EncryptionType.Unknown) == Encryption)
+            if (encryption != null)
             {
                 RunningCryptoOperation = true;
 
@@ -347,7 +347,7 @@ namespace Cryptor.Data
 
         public IAsyncResult BeginDecrypt(IEncryption encryption, bool replaceFile = false, AsyncCallback callback = null, object state = null)
         {
-            if ((encryption?.GetType() ?? EncryptionType.Unknown) == Encryption)
+            if (encryption != null)
             {
                 RunningCryptoOperation = true;
 
