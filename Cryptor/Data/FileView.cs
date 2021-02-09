@@ -175,8 +175,6 @@ namespace Cryptor.Data
                     {
                         File.Delete(newFile);
                     }
-
-                    throw;
                 }
                 finally
                 {
@@ -232,8 +230,6 @@ namespace Cryptor.Data
                     {
                         File.Delete(newFile);
                     }
-
-                    throw;
                 }
                 finally
                 {
@@ -328,7 +324,7 @@ namespace Cryptor.Data
 
                         Encryption = GetEncryption();
 
-                        return new(CryptoStatus.Failed, ex);
+                        return new(CryptoStatus.Failed, CryptoTask.TokenSource.IsCancellationRequested ? null : ex);
                     }
                     finally
                     {
@@ -426,7 +422,7 @@ namespace Cryptor.Data
 
                         Encryption = GetEncryption();
 
-                        return new(CryptoStatus.Failed, ex);
+                        return new(CryptoStatus.Failed, CryptoTask.TokenSource.IsCancellationRequested ? null : ex);
                     }
                     finally
                     {
