@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Diagnostics;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -63,6 +64,25 @@ namespace Cryptor.Data
         public void Cancel()
         {
             TokenSource?.Cancel();
+        }
+
+        public void Sleep(int delay)
+        {
+            Stopwatch stopWatch = new Stopwatch();
+
+            stopWatch.Start();
+
+            while (stopWatch.ElapsedMilliseconds < delay)
+            {
+                if (TokenSource.IsCancellationRequested)
+                {
+                    break;
+                }
+
+                Thread.Sleep(1);
+            }
+
+            stopWatch.Stop();
         }
 
         public void Pause()

@@ -298,7 +298,7 @@ namespace Cryptor.Data
 
                                 cstream.Write(buffer, 0, readBytes);
 
-                                Utilities.Sleep(FileWriteDelay, CryptoTask.TokenSource);
+                                CryptoTask.Sleep(FileWriteDelay);
                             }
 
                             cstream.FlushFinalBlock();
@@ -412,7 +412,7 @@ namespace Cryptor.Data
 
                                 fOutput.Write(buffer, 0, readBytes);
 
-                                Utilities.Sleep(FileWriteDelay, CryptoTask.TokenSource);
+                                CryptoTask.Sleep(FileWriteDelay);
                             }
                         }
 
