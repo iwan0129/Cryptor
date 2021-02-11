@@ -1,5 +1,4 @@
 ﻿using Cryptor.Encryption;
-using Cryptor.Tools;
 using System;
 using System.ComponentModel;
 using System.IO;

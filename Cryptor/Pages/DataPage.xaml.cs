@@ -1,6 +1,5 @@
 ﻿using Cryptor.Encryption;
 using System;
-using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
