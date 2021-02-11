@@ -78,7 +78,7 @@ namespace Cryptor.Data
 
             while (stopWatch.ElapsedMilliseconds < delay)
             {
-                if (TokenSource.IsCancellationRequested)
+                if (IsCancellationRequested)
                 {
                     break;
                 }
@@ -91,7 +91,7 @@ namespace Cryptor.Data
 
         public void Pause()
         {
-            while (IsPauseRequested && !TokenSource.IsCancellationRequested)
+            while (IsPauseRequested && !IsCancellationRequested)
             {
                 Thread.Sleep(1);
             }
