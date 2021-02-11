@@ -27,6 +27,8 @@ namespace Cryptor.Data
 
         public bool IsCompleted => Task.IsCompleted;
 
+        public bool IsCancellationRequested => TokenSource.IsCancellationRequested;
+
         public WaitHandle AsyncWaitHandle => ((IAsyncResult)Task).AsyncWaitHandle;
 
         public object AsyncState => Task.AsyncState;
@@ -64,6 +66,8 @@ namespace Cryptor.Data
         public void Cancel()
         {
             TokenSource?.Cancel();
+
+            IsPauseRequested = false;
         }
 
         public void Sleep(int delay)
@@ -98,6 +102,8 @@ namespace Cryptor.Data
             if (!Disposed)
             {
                 Disposed = true;
+
+                IsPauseRequested = false;
 
                 if (disposing)
                 {

@@ -278,7 +278,7 @@ namespace Cryptor.Data
 
                             while ((readBytes = fInput.Read(buffer, 0, buffer.Length)) > 0)
                             {
-                                if (CryptoTask.TokenSource.IsCancellationRequested)
+                                if (CryptoTask.IsCancellationRequested)
                                 {
                                     break;
                                 }
@@ -286,7 +286,7 @@ namespace Cryptor.Data
                                 {
                                     CryptoTask.Pause();
 
-                                    if (CryptoTask.TokenSource.IsCancellationRequested)
+                                    if (CryptoTask.IsCancellationRequested)
                                     {
                                         break;
                                     }
@@ -304,7 +304,7 @@ namespace Cryptor.Data
                             cstream.FlushFinalBlock();
                         }
 
-                        if (!CryptoTask.TokenSource.IsCancellationRequested)
+                        if (!CryptoTask.IsCancellationRequested)
                         {
                             if (replaceFile)
                             {
@@ -340,7 +340,7 @@ namespace Cryptor.Data
 
                         Encryption = GetEncryption();
 
-                        return new(CryptoStatus.Failed, CryptoTask.TokenSource.IsCancellationRequested ? null : ex);
+                        return new(CryptoStatus.Failed, CryptoTask.IsCancellationRequested ? null : ex);
                     }
                     finally
                     {
@@ -392,7 +392,7 @@ namespace Cryptor.Data
 
                             while ((readBytes = cstream.Read(buffer, 0, buffer.Length)) > 0)
                             {
-                                if (CryptoTask.TokenSource.IsCancellationRequested)
+                                if (CryptoTask.IsCancellationRequested)
                                 {
                                     break;
                                 }
@@ -400,7 +400,7 @@ namespace Cryptor.Data
                                 {
                                     CryptoTask.Pause();
 
-                                    if (CryptoTask.TokenSource.IsCancellationRequested)
+                                    if (CryptoTask.IsCancellationRequested)
                                     {
                                         break;
                                     }
@@ -416,7 +416,7 @@ namespace Cryptor.Data
                             }
                         }
 
-                        if (!CryptoTask.TokenSource.IsCancellationRequested)
+                        if (!CryptoTask.IsCancellationRequested)
                         {
                             if (replaceFile)
                             {
@@ -452,7 +452,7 @@ namespace Cryptor.Data
 
                         Encryption = GetEncryption();
 
-                        return new(CryptoStatus.Failed, CryptoTask.TokenSource.IsCancellationRequested ? null : ex);
+                        return new(CryptoStatus.Failed, CryptoTask.IsCancellationRequested ? null : ex);
                     }
                     finally
                     {
