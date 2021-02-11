@@ -139,6 +139,13 @@
                     <Separator />
 
                     <MenuItem
+                        x:Name="PauseCryptoTaskButton"
+                        Header="Pause CryptoTask"
+                        Visibility="Hidden" Click="PauseCryptoTaskButton_Click" />
+                    
+                    <Separator />
+
+                    <MenuItem
                         x:Name="CancelCryptoTaskButton"
                         Click="CancelCryptoTaskButton_Click"
                         Header="Cancel CryptoTask"

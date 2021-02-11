@@ -18,6 +18,8 @@ namespace Cryptor.Data
 
         public CancellationTokenSource TokenSource { get; private set; }
 
+        public bool IsPauseRequested { get; set; }
+
         public TaskStatus Status => Task?.Status ?? default;
 
         public T Result => Task.Result;
@@ -61,6 +63,14 @@ namespace Cryptor.Data
         public void Cancel()
         {
             TokenSource?.Cancel();
+        }
+
+        public void Pause()
+        {
+            while (IsPauseRequested && !TokenSource.IsCancellationRequested)
+            {
+                Thread.Sleep(1);
+            }
         }
 
         protected virtual void Dispose(bool disposing)

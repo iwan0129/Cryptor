@@ -4,7 +4,6 @@ using System;
 using System.ComponentModel;
 using System.IO;
 using System.Security.Cryptography;
-using System.Threading;
 using System.Threading.Tasks;
 using String = Cryptor.Converters.String;
 
@@ -277,8 +276,22 @@ namespace Cryptor.Data
 
                             float offset = 0;
 
-                            while (!CryptoTask.TokenSource.IsCancellationRequested && (readBytes = fInput.Read(buffer, 0, buffer.Length)) > 0)
+                            while ((readBytes = fInput.Read(buffer, 0, buffer.Length)) > 0)
                             {
+                                if (CryptoTask.TokenSource.IsCancellationRequested)
+                                {
+                                    break;
+                                }
+                                else if (CryptoTask.IsPauseRequested)
+                                {
+                                    CryptoTask.Pause();
+
+                                    if (CryptoTask.TokenSource.IsCancellationRequested)
+                                    {
+                                        break;
+                                    }
+                                }
+
                                 offset += readBytes;
 
                                 Progress = (offset / fInput.Length * 100).ToString("0.##\\%");
@@ -377,8 +390,22 @@ namespace Cryptor.Data
 
                             float offset = 0;
 
-                            while (!CryptoTask.TokenSource.IsCancellationRequested && (readBytes = cstream.Read(buffer, 0, buffer.Length)) > 0)
+                            while ((readBytes = cstream.Read(buffer, 0, buffer.Length)) > 0)
                             {
+                                if (CryptoTask.TokenSource.IsCancellationRequested)
+                                {
+                                    break;
+                                }
+                                else if (CryptoTask.IsPauseRequested)
+                                {
+                                    CryptoTask.Pause();
+
+                                    if (CryptoTask.TokenSource.IsCancellationRequested)
+                                    {
+                                        break;
+                                    }
+                                }
+
                                 offset += readBytes;
 
                                 Progress = (offset / fInput.Length * 100).ToString("0.##\\%");

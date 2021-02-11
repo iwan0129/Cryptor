@@ -4,7 +4,6 @@ using Cryptor.Tools;
 using Microsoft.Win32;
 using System;
 using System.Collections.Generic;
-using System.ComponentModel;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
@@ -18,6 +17,9 @@ namespace Cryptor.Pages
     /// </summary>
     public partial class FilePage : Page
     {
+        private static readonly string PauseCryptoTask = "Pause CryptoTask";
+        private static readonly string ResumeCryptoTask = "Resume CryptoTask";
+
         private readonly OpenFileDialog OFD = new()
         {
             Multiselect = true
@@ -82,7 +84,7 @@ namespace Cryptor.Pages
                 switch (taskResult.Result)
                 {
                     case CryptoStatus.Failed:
-                        
+
                         MessageBox.Show(((Exception)taskResult.Data).Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
 
                         break;
@@ -303,19 +305,24 @@ namespace Cryptor.Pages
 
         private void FileGrid_PreviewMouseDown(object sender, MouseButtonEventArgs e)
         {
+            if (FileGrid.SelectedItem is FileView _file && (_file?.CryptoTask) != null)
+            {
+                PauseCryptoTaskButton.Header = _file.CryptoTask.IsPauseRequested ? ResumeCryptoTask : PauseCryptoTask;
+            }
+
             foreach (FileView file in FileGrid.SelectedItems.ToArray<FileView>())
             {
                 if (file.RunningCryptoOperation)
                 {
-                    CancelCryptoTaskButton.Visibility = Visibility.Visible;
+                    PauseCryptoTaskButton.Visibility = CancelCryptoTaskButton.Visibility = Visibility.Visible;
 
                     return;
                 }
             }
 
-            if (CancelCryptoTaskButton.Visibility != Visibility.Hidden)
+            if (CancelCryptoTaskButton.Visibility != Visibility.Hidden || PauseCryptoTaskButton.Visibility != Visibility.Hidden)
             {
-                CancelCryptoTaskButton.Visibility = Visibility.Hidden;
+                PauseCryptoTaskButton.Visibility = CancelCryptoTaskButton.Visibility = Visibility.Hidden;
             }
         }
 
@@ -343,6 +350,17 @@ namespace Cryptor.Pages
         private void FileWriteDelayBox_GotFocus(object sender, RoutedEventArgs e)
         {
             FileWriteDelayBox.Text = FileWriteDelayBox.Text.Replace(" ms", null);
+        }
+
+        private void PauseCryptoTaskButton_Click(object sender, RoutedEventArgs e)
+        {
+            foreach (FileView file in FileGrid.SelectedItems.ToArray<FileView>())
+            {
+                if (file.RunningCryptoOperation)
+                {
+                    file.CryptoTask.IsPauseRequested = !file.CryptoTask.IsPauseRequested;
+                }
+            }
         }
     }
 }
