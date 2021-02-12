@@ -129,7 +129,10 @@ namespace Cryptor.Pages
                 {
                     foreach (string filePath in OFD.FileNames)
                     {
-                        Files.Add(new(filePath));
+                        if (Files.Find(file => file.FullPath == filePath) == null)
+                        {
+                            Files.Add(new(filePath));
+                        }
                     }
 
                     FileGrid.CommitEdit(DataGridEditingUnit.Row, true);
