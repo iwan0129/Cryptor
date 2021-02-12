@@ -176,18 +176,15 @@ namespace Cryptor.Pages
                     return;
                 }
 
-                foreach (FileView file in FileGrid.SelectedItems.ToArray<FileView>())
+                foreach (FileView file in FileGrid.SelectedItems.ToArray<FileView>().FindAll(_file => !_file.RunningCryptoOperation))
                 {
-                    if (!file.RunningCryptoOperation)
+                    if (!file.IsEncrypted())
                     {
-                        if (!file.IsEncrypted())
-                        {
-                            file.BeginEncrypt(Encryption, ReplaceFileBox.IsChecked ?? false, OnEncryptOperation, file);
-                        }
-                        else if (file.Encryption == Encryption.GetType())
-                        {
-                            file.BeginDecrypt(Encryption, ReplaceFileBox.IsChecked ?? false, OnDecryptOperation, file);
-                        }
+                        file.BeginEncrypt(Encryption, ReplaceFileBox.IsChecked ?? false, OnEncryptOperation, file);
+                    }
+                    else if (file.Encryption == Encryption.GetType())
+                    {
+                        file.BeginDecrypt(Encryption, ReplaceFileBox.IsChecked ?? false, OnDecryptOperation, file);
                     }
                 }
             }
@@ -266,14 +263,11 @@ namespace Cryptor.Pages
 
         private void CancelCryptoTaskButton_Click(object sender, RoutedEventArgs e)
         {
-            foreach (FileView file in FileGrid.SelectedItems.ToArray<FileView>())
+            foreach (FileView file in FileGrid.SelectedItems.ToArray<FileView>().FindAll(_file => _file.RunningCryptoOperation))
             {
                 try
                 {
-                    if (file.RunningCryptoOperation)
-                    {
-                        file.CryptoTask.Cancel();
-                    }
+                    file.CryptoTask.Cancel();
                 }
                 catch
                 {
@@ -310,12 +304,9 @@ namespace Cryptor.Pages
 
         private void PauseCryptoTaskButton_Click(object sender, RoutedEventArgs e)
         {
-            foreach (FileView file in FileGrid.SelectedItems.ToArray<FileView>())
+            foreach (FileView file in FileGrid.SelectedItems.ToArray<FileView>().FindAll(_file => _file.RunningCryptoOperation))
             {
-                if (file.RunningCryptoOperation)
-                {
-                    file.CryptoTask.IsPauseRequested = !file.CryptoTask.IsPauseRequested;
-                }
+                file.CryptoTask.IsPauseRequested = !file.CryptoTask.IsPauseRequested;
             }
         }
 
@@ -329,25 +320,6 @@ namespace Cryptor.Pages
                 }
 
                 EncryptFilesButton.Header = _file.IsEncrypted() ? DecryptFiles : EncryptFiles;
-
-                if (EncryptFilesButton.Visibility != Visibility.Visible || RemoveFilesButton.Visibility != Visibility.Visible)
-                {
-                    EncryptFilesButton.Visibility = RemoveFilesButton.Visibility = Visibility.Visible;
-                }
-            }
-            else if (EncryptFilesButton.Visibility != Visibility.Hidden || RemoveFilesButton.Visibility != Visibility.Hidden)
-            {
-                EncryptFilesButton.Visibility = RemoveFilesButton.Visibility = Visibility.Hidden;
-            }
-
-            if (FileGrid.SelectedItems.ToArray<FileView>().Find(file => file.RunningCryptoOperation) != null)
-            {
-                PauseCryptoTaskButton.Visibility = CancelCryptoTaskButton.Visibility = Visibility.Visible;
-            }
-
-            else if (CancelCryptoTaskButton.Visibility != Visibility.Hidden || PauseCryptoTaskButton.Visibility != Visibility.Hidden)
-            {
-                PauseCryptoTaskButton.Visibility = CancelCryptoTaskButton.Visibility = Visibility.Hidden;
             }
         }
     }

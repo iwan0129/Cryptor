@@ -120,32 +120,28 @@
                     <MenuItem
                         x:Name="RemoveFilesButton"
                         Click="RemoveFilesButton_Click"
-                        Header="Remove Files"
-                        Visibility="Hidden" />
+                        Header="Remove Files" />
 
                     <Separator />
 
                     <MenuItem
                         x:Name="EncryptFilesButton"
                         Click="EncryptFilesButton_Click"
-                        Header="Encrypt Files"
-                        Visibility="Hidden" />
+                        Header="Encrypt Files" />
 
                     <Separator />
 
                     <MenuItem
                         x:Name="PauseCryptoTaskButton"
                         Click="PauseCryptoTaskButton_Click"
-                        Header="Pause CryptoTask"
-                        Visibility="Hidden" />
+                        Header="Pause CryptoTask" />
 
                     <Separator />
 
                     <MenuItem
                         x:Name="CancelCryptoTaskButton"
                         Click="CancelCryptoTaskButton_Click"
-                        Header="Cancel CryptoTask"
-                        Visibility="Hidden" />
+                        Header="Cancel CryptoTask" />
 
                 </ContextMenu>
 
