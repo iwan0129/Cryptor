@@ -17,8 +17,10 @@ namespace Cryptor.Pages
     /// </summary>
     public partial class FilePage : Page
     {
-        private static readonly string PauseCryptoTask = "Pause CryptoTask";
-        private static readonly string ResumeCryptoTask = "Resume CryptoTask";
+        private const string PauseCryptoTask = "Pause CryptoTask";
+        private const string ResumeCryptoTask = "Resume CryptoTask";
+        private const string EncryptFiles = "Encrypt Files";
+        private const string DecryptFiles = "Decrypt Files";
 
         private readonly OpenFileDialog OFD = new()
         {
@@ -176,39 +178,16 @@ namespace Cryptor.Pages
 
                 foreach (FileView file in FileGrid.SelectedItems.ToArray<FileView>())
                 {
-                    if (!file.RunningCryptoOperation && !file.IsEncrypted())
+                    if (!file.RunningCryptoOperation)
                     {
-                        file.BeginEncrypt(Encryption, ReplaceFileBox.IsChecked ?? false, OnEncryptOperation, file);
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show(ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
-            }
-        }
-
-        private void DecryptFilesButton_Click(object sender, RoutedEventArgs e)
-        {
-            try
-            {
-                if (Encryption.GetKey() != EncryptionKeyBox.Text)
-                {
-                    Encryption.ChangeKey(EncryptionKeyBox.Text);
-                }
-
-                if (string.IsNullOrEmpty(BufferSizeBox.Text))
-                {
-                    MessageBox.Show("Please Enter Valid Buffer Size", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
-
-                    return;
-                }
-
-                foreach (FileView file in FileGrid.SelectedItems.ToArray<FileView>())
-                {
-                    if (!file.RunningCryptoOperation && file.Encryption == Encryption.GetType())
-                    {
-                        file.BeginDecrypt(Encryption, ReplaceFileBox.IsChecked ?? false, OnDecryptOperation, file);
+                        if (!file.IsEncrypted())
+                        {
+                            file.BeginEncrypt(Encryption, ReplaceFileBox.IsChecked ?? false, OnEncryptOperation, file);
+                        }
+                        else if (file.Encryption == Encryption.GetType())
+                        {
+                            file.BeginDecrypt(Encryption, ReplaceFileBox.IsChecked ?? false, OnDecryptOperation, file);
+                        }
                     }
                 }
             }
@@ -303,29 +282,6 @@ namespace Cryptor.Pages
             }
         }
 
-        private void FileGrid_PreviewMouseDown(object sender, MouseButtonEventArgs e)
-        {
-            if (FileGrid.SelectedItem is FileView _file && (_file?.CryptoTask) != null)
-            {
-                PauseCryptoTaskButton.Header = _file.CryptoTask.IsPauseRequested ? ResumeCryptoTask : PauseCryptoTask;
-            }
-
-            foreach (FileView file in FileGrid.SelectedItems.ToArray<FileView>())
-            {
-                if (file.RunningCryptoOperation)
-                {
-                    PauseCryptoTaskButton.Visibility = CancelCryptoTaskButton.Visibility = Visibility.Visible;
-
-                    return;
-                }
-            }
-
-            if (CancelCryptoTaskButton.Visibility != Visibility.Hidden || PauseCryptoTaskButton.Visibility != Visibility.Hidden)
-            {
-                PauseCryptoTaskButton.Visibility = CancelCryptoTaskButton.Visibility = Visibility.Hidden;
-            }
-        }
-
         private void FileWriteDelayBox_TextChanged(object sender, TextChangedEventArgs e)
         {
             if (!string.IsNullOrEmpty(FileWriteDelayBox.Text) && int.TryParse(FileWriteDelayBox.Text, out int delay))
@@ -360,6 +316,43 @@ namespace Cryptor.Pages
                 {
                     file.CryptoTask.IsPauseRequested = !file.CryptoTask.IsPauseRequested;
                 }
+            }
+        }
+
+        private void ContextMenu_Opened(object sender, RoutedEventArgs e)
+        {
+            if (FileGrid.SelectedItem is FileView _file && _file != null)
+            {
+                if (_file.CryptoTask != null)
+                {
+                    PauseCryptoTaskButton.Header = _file.CryptoTask.IsPauseRequested ? ResumeCryptoTask : PauseCryptoTask;
+                }
+
+                EncryptFilesButton.Header = _file.IsEncrypted() ? DecryptFiles : EncryptFiles;
+
+                if (EncryptFilesButton.Visibility != Visibility.Visible || RemoveFilesButton.Visibility != Visibility.Visible)
+                {
+                    EncryptFilesButton.Visibility = RemoveFilesButton.Visibility = Visibility.Visible;
+                }
+            }
+            else if (EncryptFilesButton.Visibility != Visibility.Hidden || RemoveFilesButton.Visibility != Visibility.Hidden)
+            {
+                EncryptFilesButton.Visibility = RemoveFilesButton.Visibility = Visibility.Hidden;
+            }
+
+            foreach (FileView file in FileGrid.SelectedItems.ToArray<FileView>())
+            {
+                if (file.RunningCryptoOperation)
+                {
+                    PauseCryptoTaskButton.Visibility = CancelCryptoTaskButton.Visibility = Visibility.Visible;
+
+                    return;
+                }
+            }
+
+            if (CancelCryptoTaskButton.Visibility != Visibility.Hidden || PauseCryptoTaskButton.Visibility != Visibility.Hidden)
+            {
+                PauseCryptoTaskButton.Visibility = CancelCryptoTaskButton.Visibility = Visibility.Hidden;
             }
         }
     }

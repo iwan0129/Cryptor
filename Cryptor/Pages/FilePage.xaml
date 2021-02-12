@@ -48,7 +48,6 @@
             FontSize="24"
             Foreground="White"
             ItemsSource="{Binding IsAsync=True, Mode=OneWay}"
-            PreviewMouseDown="FileGrid_PreviewMouseDown"
             PreviewMouseUp="FileGrid_PreviewMouseUp"
             ScrollViewer.CanContentScroll="True"
             SelectionMode="Extended"
@@ -108,6 +107,7 @@
                 <ContextMenu
                     FontSize="24"
                     Foreground="Black"
+                    Opened="ContextMenu_Opened"
                     Style="{StaticResource ContextMenuStyle}">
 
                     <MenuItem
@@ -120,29 +120,25 @@
                     <MenuItem
                         x:Name="RemoveFilesButton"
                         Click="RemoveFilesButton_Click"
-                        Header="Remove Files" />
+                        Header="Remove Files"
+                        Visibility="Hidden" />
 
                     <Separator />
 
                     <MenuItem
                         x:Name="EncryptFilesButton"
                         Click="EncryptFilesButton_Click"
-                        Header="Encrypt Files" />
-
-                    <Separator />
-
-                    <MenuItem
-                        x:Name="DecryptFilesButton"
-                        Click="DecryptFilesButton_Click"
-                        Header="Decrypt Files" />
+                        Header="Encrypt Files"
+                        Visibility="Hidden" />
 
                     <Separator />
 
                     <MenuItem
                         x:Name="PauseCryptoTaskButton"
+                        Click="PauseCryptoTaskButton_Click"
                         Header="Pause CryptoTask"
-                        Visibility="Hidden" Click="PauseCryptoTaskButton_Click" />
-                    
+                        Visibility="Hidden" />
+
                     <Separator />
 
                     <MenuItem
@@ -179,9 +175,11 @@
                 <TextBox
                     x:Name="FileWriteDelayBox"
                     Width="167"
+                    GotFocus="FileWriteDelayBox_GotFocus"
+                    LostFocus="FileWriteDelayBox_LostFocus"
                     PreviewKeyDown="FileWriteDelayBox_PreviewKeyDown"
                     Text="{Binding IsAsync=True, UpdateSourceTrigger=LostFocus, Mode=OneWay}"
-                    TextChanged="FileWriteDelayBox_TextChanged" LostFocus="FileWriteDelayBox_LostFocus" GotFocus="FileWriteDelayBox_GotFocus" />
+                    TextChanged="FileWriteDelayBox_TextChanged" />
 
                 <TextBlock Text="Encryption Type" />
 
