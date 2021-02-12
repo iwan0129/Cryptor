@@ -340,17 +340,12 @@ namespace Cryptor.Pages
                 EncryptFilesButton.Visibility = RemoveFilesButton.Visibility = Visibility.Hidden;
             }
 
-            foreach (FileView file in FileGrid.SelectedItems.ToArray<FileView>())
+            if (FileGrid.SelectedItems.ToArray<FileView>().Find(file => file.RunningCryptoOperation) != null)
             {
-                if (file.RunningCryptoOperation)
-                {
-                    PauseCryptoTaskButton.Visibility = CancelCryptoTaskButton.Visibility = Visibility.Visible;
-
-                    return;
-                }
+                PauseCryptoTaskButton.Visibility = CancelCryptoTaskButton.Visibility = Visibility.Visible;
             }
 
-            if (CancelCryptoTaskButton.Visibility != Visibility.Hidden || PauseCryptoTaskButton.Visibility != Visibility.Hidden)
+            else if (CancelCryptoTaskButton.Visibility != Visibility.Hidden || PauseCryptoTaskButton.Visibility != Visibility.Hidden)
             {
                 PauseCryptoTaskButton.Visibility = CancelCryptoTaskButton.Visibility = Visibility.Hidden;
             }

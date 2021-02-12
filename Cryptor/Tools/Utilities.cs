@@ -1,4 +1,5 @@
-﻿using System.Collections;
+﻿using System;
+using System.Collections;
 using System.ComponentModel;
 using System.Linq;
 using System.Windows.Controls;
@@ -49,6 +50,16 @@ namespace Cryptor.Tools
             {
                 itemCollection.SortDescriptions.Add(sortDescription);
             }
+        }
+
+        public static T Find<T>(this T[] array, Predicate<T> predict)
+        {
+            return Array.Find(array, predict);
+        }
+
+        public static T[] FindAll<T>(this T[] array, Predicate<T> predict)
+        {
+            return Array.FindAll(array, predict);
         }
     }
 }
