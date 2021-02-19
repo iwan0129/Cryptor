@@ -1,6 +1,6 @@
 ﻿using Cryptor.Data;
 using Cryptor.Encryption;
-using Cryptor.Tools;
+using Cryptor.Utilities;
 using Microsoft.Win32;
 using System;
 using System.Collections.Generic;

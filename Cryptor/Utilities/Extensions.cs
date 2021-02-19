@@ -1,13 +1,11 @@
-﻿using System;
-using System.Collections;
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using System.Linq;
 using System.Windows.Controls;
 using System.Windows.Input;
 
-namespace Cryptor.Tools
+namespace Cryptor.Utilities
 {
-    internal static class Utilities
+    internal static class Extensions
     {
         public static char ToChar(this Key key)
         {
@@ -21,18 +19,6 @@ namespace Cryptor.Tools
             }
 
             return '\0';
-        }
-
-        public static T[] ToArray<T>(this IList list)
-        {
-            T[] array = new T[list.Count];
-
-            for (int offset = 0; offset < array.Length; offset++)
-            {
-                array[offset] = (T)list[offset];
-            }
-
-            return array;
         }
 
         public static bool EqualsOneOf<T>(this T obj, params T[] objects)
@@ -52,14 +38,5 @@ namespace Cryptor.Tools
             }
         }
 
-        public static T Find<T>(this T[] array, Predicate<T> predict)
-        {
-            return Array.Find(array, predict);
-        }
-
-        public static T[] FindAll<T>(this T[] array, Predicate<T> predict)
-        {
-            return Array.FindAll(array, predict);
-        }
     }
 }

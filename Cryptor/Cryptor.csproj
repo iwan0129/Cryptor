@@ -69,7 +69,8 @@
     <Compile Include="Pages\FilePage.xaml.cs">
       <DependentUpon>FilePage.xaml</DependentUpon>
     </Compile>
-    <Compile Include="Tools\Utilities.cs" />
+    <Compile Include="Utilities\ArrayUtilities.cs" />
+    <Compile Include="Utilities\Extensions.cs" />
     <Page Include="MainWindow.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
