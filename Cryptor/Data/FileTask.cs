@@ -7,9 +7,9 @@ namespace Cryptor.Data
 {
     internal class FileTask<T> : IAsyncResult, IDisposable
     {
-        private Task<T> Task;
+        private Task<T> task;
 
-        private bool Disposed;
+        private bool disposed;
 
         public FileView FileSource { get; private set; }
 
@@ -21,19 +21,19 @@ namespace Cryptor.Data
 
         public bool IsPauseRequested { get; set; }
 
-        public TaskStatus Status => Task?.Status ?? default;
+        public TaskStatus Status => task?.Status ?? default;
 
-        public T Result => Task.Result;
+        public T Result => task.Result;
 
-        public bool IsCompleted => Task.IsCompleted;
+        public bool IsCompleted => task.IsCompleted;
 
         public bool IsCancellationRequested => TokenSource.IsCancellationRequested;
 
-        public WaitHandle AsyncWaitHandle => ((IAsyncResult)Task).AsyncWaitHandle;
+        public WaitHandle AsyncWaitHandle => ((IAsyncResult)task).AsyncWaitHandle;
 
-        public object AsyncState => Task.AsyncState;
+        public object AsyncState => task.AsyncState;
 
-        public bool CompletedSynchronously => ((IAsyncResult)Task).CompletedSynchronously;
+        public bool CompletedSynchronously => ((IAsyncResult)task).CompletedSynchronously;
 
         public FileTask(FileView fileSource, Func<T> func, AsyncCallback callback, object state)
         {
@@ -41,7 +41,7 @@ namespace Cryptor.Data
 
             TokenSource = new();
 
-            Task = new((_) => func(), state, TokenSource.Token);
+            task = new((_) => func(), state, TokenSource.Token);
 
             Callback = callback;
 
@@ -49,7 +49,7 @@ namespace Cryptor.Data
 
             if (callback != null)
             {
-                Task.ContinueWith((task) => callback(task));
+                task.ContinueWith((task) => callback(task));
             }
         }
 
@@ -60,7 +60,7 @@ namespace Cryptor.Data
 
         public void Start()
         {
-            Task?.Start();
+            task?.Start();
         }
 
         public void Cancel()
@@ -99,9 +99,9 @@ namespace Cryptor.Data
 
         protected virtual void Dispose(bool disposing)
         {
-            if (!Disposed)
+            if (!disposed)
             {
-                Disposed = true;
+                disposed = true;
 
                 IsPauseRequested = false;
 
@@ -114,7 +114,7 @@ namespace Cryptor.Data
 
                 FileSource = null;
 
-                Task = null;
+                task = null;
 
                 Callback = null;
 

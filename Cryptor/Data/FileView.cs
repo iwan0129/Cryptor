@@ -18,31 +18,31 @@ namespace Cryptor.Data
 
     internal class FileView : IDisposable, INotifyPropertyChanged
     {
-        private string _FileName;
+        private string fileName;
 
-        private string _FileType;
+        private string fileType;
 
-        private string _FullPath;
+        private string fullPath;
 
-        private EncryptionType _Encryption;
+        private EncryptionType encryption;
 
-        private string _Progress;
+        private string progress;
 
-        private bool Disposed;
+        private bool disposed;
+
+        public event PropertyChangedEventHandler PropertyChanged;
 
         public static int BufferSize { get; set; } = 65536;
 
         public static int FileWriteDelay { get; set; } = 1;
 
-        public event PropertyChangedEventHandler PropertyChanged;
-
         public string FileName
         {
-            get => _FileName;
+            get => fileName;
 
             set
             {
-                _FileName = value;
+                fileName = value;
 
                 PropertyChanged?.BeginInvoke(this, new(nameof(FileName)), null, null);
             }
@@ -50,11 +50,11 @@ namespace Cryptor.Data
 
         public string FileType
         {
-            get => _FileType;
+            get => fileType;
 
             set
             {
-                _FileType = value;
+                fileType = value;
 
                 PropertyChanged?.BeginInvoke(this, new(nameof(FileType)), null, null);
             }
@@ -62,11 +62,11 @@ namespace Cryptor.Data
 
         public string FullPath
         {
-            get => _FullPath;
+            get => fullPath;
 
             set
             {
-                _FullPath = value;
+                fullPath = value;
 
                 PropertyChanged?.BeginInvoke(this, new(nameof(FullPath)), null, null);
             }
@@ -74,11 +74,11 @@ namespace Cryptor.Data
 
         public string Progress
         {
-            get => _Progress;
+            get => progress;
 
             set
             {
-                _Progress = value;
+                progress = value;
 
                 PropertyChanged?.BeginInvoke(this, new(nameof(Progress)), null, null);
             }
@@ -86,11 +86,11 @@ namespace Cryptor.Data
 
         public EncryptionType Encryption
         {
-            get => _Encryption;
+            get => encryption;
 
             set
             {
-                _Encryption = value;
+                encryption = value;
 
                 PropertyChanged?.BeginInvoke(this, new(nameof(Encryption)), null, null);
             }
@@ -506,9 +506,9 @@ namespace Cryptor.Data
 
         protected virtual void Dispose(bool disposing)
         {
-            if (!Disposed)
+            if (!disposed)
             {
-                Disposed = true;
+                disposed = true;
 
                 if (disposing)
                 {

@@ -17,9 +17,9 @@ namespace Cryptor.Encryption
             8
         };
 
-        private byte[] _Key;
+        private byte[] keyBytes;
 
-        private string Key;
+        private string key;
 
         private bool Disposed;
 
@@ -30,13 +30,13 @@ namespace Cryptor.Encryption
                 throw new("The Encryption Key Cannot Be Less Than 8 Chars");
             }
 
-            Key = key;
+            this.key = key;
 
             Rfc2898DeriveBytes rfcGenerator = new(key, Salt, 1000);
 
             rfcGenerator.GetBytes(key.Length);
 
-            _Key = rfcGenerator.GetBytes(key.Length);
+            keyBytes = rfcGenerator.GetBytes(key.Length);
 
             rfcGenerator.Dispose();
         }
@@ -56,7 +56,7 @@ namespace Cryptor.Encryption
                 {
                 }
 
-                Key = null;
+                key = null;
             }
         }
 
@@ -68,7 +68,7 @@ namespace Cryptor.Encryption
 
             for (; offset < length; offset++)
             {
-                xorData[_offset++] = (byte)(data[offset] ^ _Key[offset % _Key.Length]);
+                xorData[_offset++] = (byte)(data[offset] ^ keyBytes[offset % keyBytes.Length]);
             }
 
             return xorData;
@@ -86,13 +86,13 @@ namespace Cryptor.Encryption
                 throw new("The Encryption Key Cannot Be Less Than 8 Chars");
             }
 
-            Key = key;
+            this.key = key;
 
             Rfc2898DeriveBytes rfcGenerator = new(key, Salt, 1000);
 
             rfcGenerator.GetBytes(key.Length);
 
-            _Key = rfcGenerator.GetBytes(key.Length);
+            keyBytes = rfcGenerator.GetBytes(key.Length);
 
             rfcGenerator.Dispose();
         }
@@ -116,7 +116,7 @@ namespace Cryptor.Encryption
 
         public string GetKey()
         {
-            return Key;
+            return key;
         }
 
         public new EncryptionType GetType()
@@ -126,7 +126,7 @@ namespace Cryptor.Encryption
 
         public override string ToString()
         {
-            return $"Encryption:{(int)GetType()},EncryptionKey:{Key}";
+            return $"Encryption:{(int)GetType()},EncryptionKey:{key}";
         }
 
         public ICryptoTransform CreateEncryptor()

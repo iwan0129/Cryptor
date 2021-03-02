@@ -18,11 +18,11 @@ namespace Cryptor.Encryption
             8
         };
 
-        private AesCryptoServiceProvider AESCryptor;
+        private AesCryptoServiceProvider aesCryptor;
 
-        private string Key;
+        private string key;
 
-        private bool Disposed;
+        private bool disposed;
 
         public AES(string key)
         {
@@ -31,27 +31,27 @@ namespace Cryptor.Encryption
                 throw new("The Encryption Key Cannot Be Less Than 8 Chars");
             }
 
-            Key = key;
+            this.key = key;
 
             using Rfc2898DeriveBytes rfcGenerator = new(key, Salt, 1000);
 
-            AESCryptor = new AesCryptoServiceProvider()
+            aesCryptor = new AesCryptoServiceProvider()
             {
                 Mode = CipherMode.CBC,
                 Padding = PaddingMode.PKCS7
             };
 
-            int keySize = AESCryptor.KeySize / Salt.Length;
+            int keySize = aesCryptor.KeySize / Salt.Length;
 
-            int blockSize = AESCryptor.BlockSize / Salt.Length;
+            int blockSize = aesCryptor.BlockSize / Salt.Length;
 
             rfcGenerator.GetBytes(keySize);
 
             rfcGenerator.GetBytes(blockSize);
 
-            AESCryptor.Key = rfcGenerator.GetBytes(keySize);
+            aesCryptor.Key = rfcGenerator.GetBytes(keySize);
 
-            AESCryptor.IV = rfcGenerator.GetBytes(blockSize);
+            aesCryptor.IV = rfcGenerator.GetBytes(blockSize);
         }
 
         ~AES()
@@ -61,23 +61,23 @@ namespace Cryptor.Encryption
 
         protected virtual void Dispose(bool disposing)
         {
-            if (!Disposed)
+            if (!disposed)
             {
-                Disposed = true;
+                disposed = true;
 
                 if (disposing)
                 {
-                    AESCryptor.Dispose();
+                    aesCryptor.Dispose();
                 }
 
-                AESCryptor = null;
+                aesCryptor = null;
             }
         }
 
         public byte[] Apply(byte[] data, int offset, int length)
         {
             using (MemoryStream memstream = new MemoryStream())
-            using (CryptoStream cstream = new(memstream, AESCryptor.CreateEncryptor(), CryptoStreamMode.Write))
+            using (CryptoStream cstream = new(memstream, aesCryptor.CreateEncryptor(), CryptoStreamMode.Write))
             {
                 cstream.Write(data, offset, length);
 
@@ -90,7 +90,7 @@ namespace Cryptor.Encryption
         public byte[] Remove(byte[] data, int offset, int length)
         {
             using (MemoryStream memstream = new MemoryStream())
-            using (CryptoStream cstream = new(memstream, AESCryptor.CreateDecryptor(), CryptoStreamMode.Write))
+            using (CryptoStream cstream = new(memstream, aesCryptor.CreateDecryptor(), CryptoStreamMode.Write))
             {
                 cstream.Write(data, offset, length);
 
@@ -107,29 +107,29 @@ namespace Cryptor.Encryption
                 throw new("The Encryption Key Cannot Be Less Than 8 Chars");
             }
 
-            AESCryptor?.Dispose();
+            aesCryptor?.Dispose();
 
-            Key = key;
+            this.key = key;
 
             using Rfc2898DeriveBytes rfcGenerator = new(key, Salt, 1000);
 
-            AESCryptor = new()
+            aesCryptor = new()
             {
                 Mode = CipherMode.CBC,
                 Padding = PaddingMode.PKCS7
             };
 
-            int keySize = AESCryptor.KeySize / Salt.Length;
+            int keySize = aesCryptor.KeySize / Salt.Length;
 
-            int blockSize = AESCryptor.BlockSize / Salt.Length;
+            int blockSize = aesCryptor.BlockSize / Salt.Length;
 
             rfcGenerator.GetBytes(keySize);
 
             rfcGenerator.GetBytes(blockSize);
 
-            AESCryptor.Key = rfcGenerator.GetBytes(keySize);
+            aesCryptor.Key = rfcGenerator.GetBytes(keySize);
 
-            AESCryptor.IV = rfcGenerator.GetBytes(blockSize);
+            aesCryptor.IV = rfcGenerator.GetBytes(blockSize);
         }
 
         public void Dispose()
@@ -151,7 +151,7 @@ namespace Cryptor.Encryption
 
         public string GetKey()
         {
-            return Key;
+            return key;
         }
 
         public new EncryptionType GetType()
@@ -161,17 +161,17 @@ namespace Cryptor.Encryption
 
         public override string ToString()
         {
-            return $"Encryption:{(int)GetType()},EncryptionKey:{Key}";
+            return $"Encryption:{(int)GetType()},EncryptionKey:{key}";
         }
 
         public ICryptoTransform CreateEncryptor()
         {
-            return AESCryptor.CreateEncryptor();
+            return aesCryptor.CreateEncryptor();
         }
 
         public ICryptoTransform CreateDecryptor()
         {
-            return AESCryptor.CreateDecryptor();
+            return aesCryptor.CreateDecryptor();
         }
     }
 }

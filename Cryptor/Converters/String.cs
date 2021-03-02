@@ -4,7 +4,7 @@ namespace Cryptor.Converters
 {
     internal struct String
     {
-        private string _Value;
+        private string value;
 
         public int Length;
         public int Offset;
@@ -13,11 +13,11 @@ namespace Cryptor.Converters
 
         public string Value
         {
-            get => _Value;
+            get => value;
 
             set
             {
-                _Value = value;
+                this.value = value;
 
                 if (value != null)
                 {
@@ -47,9 +47,9 @@ namespace Cryptor.Converters
         {
             if (!rawData)
             {
-                _Value = data.Substring(offset, length - offset);
+                value = data.Substring(offset, length - offset);
 
-                Data = new Char[_Value.Length];
+                Data = new Char[value.Length];
 
                 Length = Data.Length;
 
@@ -73,7 +73,7 @@ namespace Cryptor.Converters
                     Data[_offset].Write(byte.Parse(bytes[offset++]), byte.Parse(bytes[offset++]));
                 }
 
-                _Value = ToString();
+                value = ToString();
             }
         }
 
@@ -86,9 +86,9 @@ namespace Cryptor.Converters
         {
             if (!rawData)
             {
-                _Value = data.ToString(offset, length - offset);
+                value = data.ToString(offset, length - offset);
 
-                Data = new Char[_Value.Length];
+                Data = new Char[value.Length];
 
                 Length = Data.Length;
 
@@ -112,7 +112,7 @@ namespace Cryptor.Converters
                     Data[_offset].Write(byte.Parse(bytes[offset++]), byte.Parse(bytes[offset++]));
                 }
 
-                _Value = ToString();
+                value = ToString();
             }
         }
 
@@ -125,15 +125,15 @@ namespace Cryptor.Converters
         {
             if (!rawData)
             {
-                _Value = data.ToString();
+                value = data.ToString();
 
-                Data = new Char[_Value.Length];
+                Data = new Char[value.Length];
 
                 Length = Data.Length;
 
-                for (int offset = 0; offset < _Value.Length; offset++)
+                for (int offset = 0; offset < value.Length; offset++)
                 {
-                    Data[offset].Value = _Value[offset];
+                    Data[offset].Value = value[offset];
                 }
             }
             else
@@ -151,7 +151,7 @@ namespace Cryptor.Converters
                     Data[offset].Write(byte.Parse(bytes[_offset++]), byte.Parse(bytes[_offset++]));
                 }
 
-                _Value = ToString();
+                value = ToString();
             }
         }
 
@@ -166,7 +166,7 @@ namespace Cryptor.Converters
                 Data[_offset].Write(data[offset++], data[offset++]);
             }
 
-            _Value = ToString();
+            value = ToString();
         }
 
         public String(byte[] data) : this(data, 0, data.Length)
@@ -187,9 +187,9 @@ namespace Cryptor.Converters
         {
             if (!rawData)
             {
-                _Value = data.Substring(offset, length - offset);
+                value = data.Substring(offset, length - offset);
 
-                Data = new Char[_Value.Length];
+                Data = new Char[value.Length];
 
                 Length = Data.Length;
 
@@ -213,7 +213,7 @@ namespace Cryptor.Converters
                     Data[_offset].Write(byte.Parse(bytes[offset++]), byte.Parse(bytes[offset++]));
                 }
 
-                _Value = ToString();
+                value = ToString();
             }
         }
 
@@ -226,9 +226,9 @@ namespace Cryptor.Converters
         {
             if (!rawData)
             {
-                _Value = data.ToString(offset, length - offset);
+                value = data.ToString(offset, length - offset);
 
-                Data = new Char[_Value.Length];
+                Data = new Char[value.Length];
 
                 Length = Data.Length;
 
@@ -252,7 +252,7 @@ namespace Cryptor.Converters
                     Data[_offset].Write(byte.Parse(bytes[offset++]), byte.Parse(bytes[offset++]));
                 }
 
-                _Value = ToString();
+                value = ToString();
             }
         }
 
@@ -265,15 +265,15 @@ namespace Cryptor.Converters
         {
             if (!rawData)
             {
-                _Value = data.ToString();
+                value = data.ToString();
 
-                Data = new Char[_Value.Length];
+                Data = new Char[value.Length];
 
                 Length = Data.Length;
 
-                for (int offset = 0; offset < _Value.Length; offset++)
+                for (int offset = 0; offset < value.Length; offset++)
                 {
-                    Data[offset].Value = _Value[offset];
+                    Data[offset].Value = value[offset];
                 }
             }
             else
@@ -291,7 +291,7 @@ namespace Cryptor.Converters
                     Data[offset].Write(byte.Parse(bytes[_offset++]), byte.Parse(bytes[_offset++]));
                 }
 
-                _Value = ToString();
+                value = ToString();
             }
         }
 
@@ -306,7 +306,7 @@ namespace Cryptor.Converters
                 Data[_offset].Write(data[offset++], data[offset++]);
             }
 
-            _Value = ToString();
+            value = ToString();
         }
 
         public void Write(byte[] data)

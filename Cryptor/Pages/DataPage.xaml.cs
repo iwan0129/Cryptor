@@ -12,15 +12,15 @@ namespace Cryptor.Pages
     /// </summary>
     public partial class DataPage : Page
     {
-        private IEncryption Encryption;
+        private IEncryption encryption;
 
-        private String Data = new();
+        private String data = new();
 
         public DataPage()
         {
             InitializeComponent();
 
-            Encryption = new AES("1234567890");
+            encryption = new AES("1234567890");
 
             EncryptionTypeBox.ItemsSource = new EncryptionType[]
             {
@@ -32,7 +32,7 @@ namespace Cryptor.Pages
 
             EncryptionTypeBox.SelectedIndex = 0;
 
-            EncryptionKeyBox.Text = Encryption.GetKey();
+            EncryptionKeyBox.Text = encryption.GetKey();
 
             InputBox.Text = "Enter Data";
         }
@@ -41,34 +41,34 @@ namespace Cryptor.Pages
         {
             try
             {
-                switch (Encryption.GetType())
+                switch (encryption.GetType())
                 {
                     case EncryptionType.SHA256:
                         {
-                            Data.Value = data;
+                            this.data.Value = data;
 
-                            byte[] _data = Data.ToArray();
+                            byte[] _data = this.data.ToArray();
 
-                            Data.Value = BitConverter.ToString(Encryption.Apply(_data, 0, _data.Length)).Replace("-", null);
+                            this.data.Value = BitConverter.ToString(encryption.Apply(_data, 0, _data.Length)).Replace("-", null);
                         }
                         break;
 
                     default:
                         {
-                            Data.Value = data;
+                            this.data.Value = data;
 
-                            byte[] _data = Data.ToArray();
+                            byte[] _data = this.data.ToArray();
 
                             _data = EncryptBox?.IsChecked ?? false
-                                ? Encryption.Apply(_data, 0, _data.Length)
-                                : Encryption.Remove(_data, 0, _data.Length);
+                                ? encryption.Apply(_data, 0, _data.Length)
+                                : encryption.Remove(_data, 0, _data.Length);
 
-                            Data.Write(_data);
+                            this.data.Write(_data);
                         }
                         break;
                 }
 
-                OutputBox.Text = Data.Value;
+                OutputBox.Text = this.data.Value;
             }
             catch
             {
@@ -84,7 +84,7 @@ namespace Cryptor.Pages
 
                 OutputBox.Text = null;
             }
-            else if (!string.IsNullOrEmpty(InputBox.Text) && Encryption != null)
+            else if (!string.IsNullOrEmpty(InputBox.Text) && encryption != null)
             {
                 UpdateOutput(InputBox.Text);
             }
@@ -98,9 +98,9 @@ namespace Cryptor.Pages
         {
             try
             {
-                if (Encryption.GetKey() != EncryptionKeyBox.Text)
+                if (encryption.GetKey() != EncryptionKeyBox.Text)
                 {
-                    Encryption.ChangeKey(EncryptionKeyBox.Text);
+                    encryption.ChangeKey(EncryptionKeyBox.Text);
                 }
             }
             catch (Exception ex)
@@ -115,9 +115,9 @@ namespace Cryptor.Pages
         {
             try
             {
-                string oldKey = Encryption.GetKey() ?? EncryptionKeyBox.Text;
+                string oldKey = encryption.GetKey() ?? EncryptionKeyBox.Text;
 
-                Encryption?.Dispose();
+                encryption?.Dispose();
 
                 switch ((EncryptionType)EncryptionTypeBox.SelectedItem)
                 {
@@ -148,25 +148,25 @@ namespace Cryptor.Pages
                 {
                     case EncryptionType.AES:
 
-                        Encryption = new AES(oldKey);
+                        encryption = new AES(oldKey);
 
                         break;
 
                     case EncryptionType.TripleDES:
 
-                        Encryption = new TripleDES(oldKey);
+                        encryption = new TripleDES(oldKey);
 
                         break;
 
                     case EncryptionType.XOR:
 
-                        Encryption = new XOR(oldKey);
+                        encryption = new XOR(oldKey);
 
                         break;
 
                     case EncryptionType.SHA256:
 
-                        Encryption = new SHA256();
+                        encryption = new SHA256();
 
                         break;
                 }
@@ -184,9 +184,9 @@ namespace Cryptor.Pages
 
         private void EncryptionKeyBox_TextChanged(object sender, TextChangedEventArgs e)
         {
-            if (EncryptionKeyBox.Text.Length >= 8 && Encryption.GetKey() != EncryptionKeyBox.Text)
+            if (EncryptionKeyBox.Text.Length >= 8 && encryption.GetKey() != EncryptionKeyBox.Text)
             {
-                Encryption.ChangeKey(EncryptionKeyBox.Text);
+                encryption.ChangeKey(EncryptionKeyBox.Text);
 
                 if (!string.IsNullOrEmpty(InputBox.Text))
                 {
@@ -195,7 +195,7 @@ namespace Cryptor.Pages
             }
             else
             {
-                switch (Encryption.GetType())
+                switch (encryption.GetType())
                 {
                     case EncryptionType.SHA256:
                         break;

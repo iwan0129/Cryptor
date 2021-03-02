@@ -18,11 +18,11 @@ namespace Cryptor.Encryption
             8
         };
 
-        private TripleDESCryptoServiceProvider DESCryptor;
+        private TripleDESCryptoServiceProvider tripleDESCryptor;
 
-        private string Key;
+        private string key;
 
-        private bool Disposed;
+        private bool disposed;
 
         public TripleDES(string key)
         {
@@ -31,27 +31,27 @@ namespace Cryptor.Encryption
                 throw new("The Encryption Key Cannot Be Less Than 8 Chars");
             }
 
-            Key = key;
+            this.key = key;
 
             using Rfc2898DeriveBytes rfcGenerator = new(key, Salt, 1000);
 
-            DESCryptor = new()
+            tripleDESCryptor = new()
             {
                 Mode = CipherMode.CBC,
                 Padding = PaddingMode.PKCS7
             };
 
-            int keySize = DESCryptor.KeySize / Salt.Length;
+            int keySize = tripleDESCryptor.KeySize / Salt.Length;
 
-            int blockSize = DESCryptor.BlockSize / Salt.Length;
+            int blockSize = tripleDESCryptor.BlockSize / Salt.Length;
 
             rfcGenerator.GetBytes(keySize);
 
             rfcGenerator.GetBytes(blockSize);
 
-            DESCryptor.Key = rfcGenerator.GetBytes(keySize);
+            tripleDESCryptor.Key = rfcGenerator.GetBytes(keySize);
 
-            DESCryptor.IV = rfcGenerator.GetBytes(blockSize);
+            tripleDESCryptor.IV = rfcGenerator.GetBytes(blockSize);
         }
 
         ~TripleDES()
@@ -61,23 +61,23 @@ namespace Cryptor.Encryption
 
         protected virtual void Dispose(bool disposing)
         {
-            if (!Disposed)
+            if (!disposed)
             {
-                Disposed = true;
+                disposed = true;
 
                 if (disposing)
                 {
-                    DESCryptor.Dispose();
+                    tripleDESCryptor.Dispose();
                 }
 
-                DESCryptor = null;
+                tripleDESCryptor = null;
             }
         }
 
         public byte[] Apply(byte[] data, int offset, int length)
         {
             using (MemoryStream memstream = new())
-            using (CryptoStream cstream = new(memstream, DESCryptor.CreateEncryptor(), CryptoStreamMode.Write))
+            using (CryptoStream cstream = new(memstream, tripleDESCryptor.CreateEncryptor(), CryptoStreamMode.Write))
             {
                 cstream.Write(data, offset, length);
 
@@ -90,7 +90,7 @@ namespace Cryptor.Encryption
         public byte[] Remove(byte[] data, int offset, int length)
         {
             using (MemoryStream memstream = new())
-            using (CryptoStream cstream = new(memstream, DESCryptor.CreateDecryptor(), CryptoStreamMode.Write))
+            using (CryptoStream cstream = new(memstream, tripleDESCryptor.CreateDecryptor(), CryptoStreamMode.Write))
             {
                 cstream.Write(data, offset, length);
 
@@ -107,29 +107,29 @@ namespace Cryptor.Encryption
                 throw new("The Encryption Key Cannot Be Less Than 8 Chars");
             }
 
-            DESCryptor?.Dispose();
+            tripleDESCryptor?.Dispose();
 
-            Key = key;
+            this.key = key;
 
             using Rfc2898DeriveBytes rfcGenerator = new(key, Salt, 1000);
 
-            DESCryptor = new()
+            tripleDESCryptor = new()
             {
                 Mode = CipherMode.CBC,
                 Padding = PaddingMode.PKCS7
             };
 
-            int keySize = DESCryptor.KeySize / Salt.Length;
+            int keySize = tripleDESCryptor.KeySize / Salt.Length;
 
-            int blockSize = DESCryptor.BlockSize / Salt.Length;
+            int blockSize = tripleDESCryptor.BlockSize / Salt.Length;
 
             rfcGenerator.GetBytes(keySize);
 
             rfcGenerator.GetBytes(blockSize);
 
-            DESCryptor.Key = rfcGenerator.GetBytes(keySize);
+            tripleDESCryptor.Key = rfcGenerator.GetBytes(keySize);
 
-            DESCryptor.IV = rfcGenerator.GetBytes(blockSize);
+            tripleDESCryptor.IV = rfcGenerator.GetBytes(blockSize);
         }
 
         public void Dispose()
@@ -151,7 +151,7 @@ namespace Cryptor.Encryption
 
         public string GetKey()
         {
-            return Key;
+            return key;
         }
 
         public new EncryptionType GetType()
@@ -161,17 +161,17 @@ namespace Cryptor.Encryption
 
         public override string ToString()
         {
-            return $"Encryption:{(int)GetType()},EncryptionKey:{Key}";
+            return $"Encryption:{(int)GetType()},EncryptionKey:{key}";
         }
 
         public ICryptoTransform CreateEncryptor()
         {
-            return DESCryptor.CreateEncryptor();
+            return tripleDESCryptor.CreateEncryptor();
         }
 
         public ICryptoTransform CreateDecryptor()
         {
-            return DESCryptor.CreateDecryptor();
+            return tripleDESCryptor.CreateDecryptor();
         }
     }
 }

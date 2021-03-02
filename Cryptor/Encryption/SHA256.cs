@@ -5,11 +5,11 @@ namespace Cryptor.Encryption
 {
     internal class SHA256 : IEncryption
     {
-        private SHA256Managed SHA;
+        private SHA256Managed sha;
 
         public SHA256()
         {
-            SHA = new();
+            sha = new();
         }
 
         ~SHA256()
@@ -21,7 +21,7 @@ namespace Cryptor.Encryption
 
         public byte[] Apply(byte[] data, int offset, int length)
         {
-            return SHA.ComputeHash(data, offset, length);
+            return sha.ComputeHash(data, offset, length);
         }
 
         public void ChangeKey(string key)
@@ -60,10 +60,10 @@ namespace Cryptor.Encryption
             {
                 if (disposing)
                 {
-                    SHA?.Dispose();
+                    sha?.Dispose();
                 }
 
-                SHA = null;
+                sha = null;
 
                 Disposed = true;
             }

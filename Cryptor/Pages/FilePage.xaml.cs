@@ -46,15 +46,15 @@ namespace Cryptor.Pages
 
         private readonly List<FileView> Files;
 
-        private IEncryption Encryption;
+        private IEncryption encryption;
 
         public FilePage()
         {
             InitializeComponent();
 
-            Encryption = new AES("12344123123213");
+            encryption = new AES("12344123123213");
 
-            EncryptionKeyBox.Text = Encryption.GetKey();
+            EncryptionKeyBox.Text = encryption.GetKey();
 
             FileWriteDelayBox.Text = $"{FileView.FileWriteDelay} ms";
 
@@ -167,9 +167,9 @@ namespace Cryptor.Pages
         {
             try
             {
-                if (Encryption.GetKey() != EncryptionKeyBox.Text)
+                if (encryption.GetKey() != EncryptionKeyBox.Text)
                 {
-                    Encryption.ChangeKey(EncryptionKeyBox.Text);
+                    encryption.ChangeKey(EncryptionKeyBox.Text);
                 }
 
                 if (string.IsNullOrEmpty(BufferSizeBox.Text))
@@ -183,11 +183,11 @@ namespace Cryptor.Pages
                 {
                     if (!file.IsEncrypted())
                     {
-                        file.BeginEncrypt(Encryption, ReplaceFileBox.IsChecked ?? false, OnEncryptOperation, file);
+                        file.BeginEncrypt(encryption, ReplaceFileBox.IsChecked ?? false, OnEncryptOperation, file);
                     }
-                    else if (file.Encryption == Encryption.GetType())
+                    else if (file.Encryption == encryption.GetType())
                     {
-                        file.BeginDecrypt(Encryption, ReplaceFileBox.IsChecked ?? false, OnDecryptOperation, file);
+                        file.BeginDecrypt(encryption, ReplaceFileBox.IsChecked ?? false, OnDecryptOperation, file);
                     }
                 }
             }
@@ -201,21 +201,21 @@ namespace Cryptor.Pages
         {
             try
             {
-                string oldKey = Encryption.GetKey() ?? EncryptionKeyBox.Text;
+                string oldKey = encryption.GetKey() ?? EncryptionKeyBox.Text;
 
-                Encryption?.Dispose();
+                encryption?.Dispose();
 
                 switch ((EncryptionType)EncryptionTypeBox.SelectedItem)
                 {
                     case EncryptionType.AES:
 
-                        Encryption = new AES(oldKey);
+                        encryption = new AES(oldKey);
 
                         break;
 
                     case EncryptionType.TripleDES:
 
-                        Encryption = new TripleDES(oldKey);
+                        encryption = new TripleDES(oldKey);
 
                         break;
                 }
@@ -228,9 +228,9 @@ namespace Cryptor.Pages
 
         private void EncryptionKeyBox_TextChanged(object sender, TextChangedEventArgs e)
         {
-            if (EncryptionKeyBox.Text.Length >= 8 && Encryption.GetKey() != EncryptionKeyBox.Text)
+            if (EncryptionKeyBox.Text.Length >= 8 && encryption.GetKey() != EncryptionKeyBox.Text)
             {
-                Encryption.ChangeKey(EncryptionKeyBox.Text);
+                encryption.ChangeKey(EncryptionKeyBox.Text);
             }
         }
 
