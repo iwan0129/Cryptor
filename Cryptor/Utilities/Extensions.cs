@@ -37,6 +37,5 @@ namespace Cryptor.Utilities
                 itemCollection.SortDescriptions.Add(sortDescription);
             }
         }
-
     }
 }
