@@ -76,7 +76,7 @@ namespace Cryptor.Encryption
 
         public byte[] Apply(byte[] data, int offset, int length)
         {
-            using (MemoryStream memstream = new MemoryStream())
+            using (MemoryStream memstream = new())
             using (CryptoStream cstream = new(memstream, aesCryptor.CreateEncryptor(), CryptoStreamMode.Write))
             {
                 cstream.Write(data, offset, length);
@@ -89,7 +89,7 @@ namespace Cryptor.Encryption
 
         public byte[] Remove(byte[] data, int offset, int length)
         {
-            using (MemoryStream memstream = new MemoryStream())
+            using (MemoryStream memstream = new())
             using (CryptoStream cstream = new(memstream, aesCryptor.CreateDecryptor(), CryptoStreamMode.Write))
             {
                 cstream.Write(data, offset, length);

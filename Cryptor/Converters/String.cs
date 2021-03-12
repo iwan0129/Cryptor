@@ -352,7 +352,7 @@ namespace Cryptor.Converters
 
         public string ToRawString(int offset, int length, char separator = '-')
         {
-            StringBuilder stringBuilder = new StringBuilder();
+            StringBuilder stringBuilder = new();
 
             for (; offset < length; offset++)
             {
@@ -369,14 +369,16 @@ namespace Cryptor.Converters
 
         public override string ToString()
         {
-            StringBuilder stringBuilder = new StringBuilder();
+            char[] data = new char[Length - Offset];
+
+            int _offset = 0;
 
             for (int offset = Offset; offset < Length; offset++)
             {
-                stringBuilder.Append(Data[offset].Value);
+                data[_offset++] = Data[offset].Value;
             }
 
-            return stringBuilder.ToString();
+            return new string(data, 0, _offset);
         }
     }
 }

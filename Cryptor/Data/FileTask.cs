@@ -72,7 +72,7 @@ namespace Cryptor.Data
 
         public void Sleep(int delay)
         {
-            Stopwatch stopWatch = new Stopwatch();
+            Stopwatch stopWatch = new();
 
             stopWatch.Start();
 
