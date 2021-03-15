@@ -339,7 +339,9 @@ namespace Cryptor.Data
 
                         Encryption = GetEncryption();
 
-                        return new(CryptoStatus.Failed, CryptoTask.IsCancellationRequested ? null : ex);
+                        return new(CryptoStatus.Failed, CryptoTask.IsCancellationRequested
+                            ? null
+                            : ex);
                     }
                     finally
                     {
@@ -451,7 +453,9 @@ namespace Cryptor.Data
 
                         Encryption = GetEncryption();
 
-                        return new(CryptoStatus.Failed, CryptoTask.IsCancellationRequested ? null : ex);
+                        return new(CryptoStatus.Failed, CryptoTask.IsCancellationRequested
+                            ? null
+                            : ex);
                     }
                     finally
                     {

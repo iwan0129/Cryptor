@@ -135,7 +135,9 @@ namespace Cryptor.Pages
                         }
                     }
 
-                    FileGrid.CommitEdit(DataGridEditingUnit.Row, true);
+                    FileGrid.CommitEdit();
+
+                    FileGrid.CommitEdit();
 
                     FileGrid.Items.Refresh();
 
@@ -155,7 +157,9 @@ namespace Cryptor.Pages
                     file.Dispose();
                 }
 
-                FileGrid.CommitEdit(DataGridEditingUnit.Row, true);
+                FileGrid.CommitEdit();
+
+                FileGrid.CommitEdit();
 
                 FileGrid.Items.Refresh();
 
@@ -163,7 +167,7 @@ namespace Cryptor.Pages
             }), DispatcherPriority.Background);
         }
 
-        private void EncryptFilesButton_Click(object sender, RoutedEventArgs e)
+        private void CryptoOperationButton_Click(object sender, RoutedEventArgs e)
         {
             try
             {
@@ -319,10 +323,14 @@ namespace Cryptor.Pages
             {
                 if (_file.CryptoTask != null)
                 {
-                    PauseCryptoTaskButton.Header = _file.CryptoTask.IsPauseRequested ? ResumeCryptoTask : PauseCryptoTask;
+                    PauseCryptoTaskButton.Header = _file.CryptoTask.IsPauseRequested
+                        ? ResumeCryptoTask
+                        : PauseCryptoTask;
                 }
 
-                EncryptFilesButton.Header = _file.IsEncrypted() ? DecryptFiles : EncryptFiles;
+                CryptoOperationButton.Header = _file.IsEncrypted()
+                    ? DecryptFiles
+                    : EncryptFiles;
             }
         }
     }

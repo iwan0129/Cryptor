@@ -125,8 +125,8 @@
                     <Separator />
 
                     <MenuItem
-                        x:Name="EncryptFilesButton"
-                        Click="EncryptFilesButton_Click"
+                        x:Name="CryptoOperationButton"
+                        Click="CryptoOperationButton_Click"
                         Header="Encrypt Files" />
 
                     <Separator />
