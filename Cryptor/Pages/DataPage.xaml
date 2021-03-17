@@ -49,7 +49,6 @@
                 <TextBox
                     x:Name="EncryptionKeyBox"
                     Width="167"
-                    Text="{Binding IsAsync=True, Mode=OneWay}"
                     TextChanged="EncryptionKeyBox_TextChanged" />
 
                 <TextBlock Text="Encryption Type" />
@@ -109,7 +108,6 @@
             FontSize="24"
             Foreground="White"
             PreviewTextInput="InputBox_PreviewTextInput"
-            Text="{Binding IsAsync=True, Mode=OneWay}"
             TextChanged="InputBox_TextChanged"
             TextWrapping="Wrap"
             VerticalScrollBarVisibility="Auto" />
@@ -124,7 +122,6 @@
             FontSize="24"
             Foreground="White"
             IsReadOnly="True"
-            Text="{Binding IsAsync=True, Mode=OneWay}"
             TextWrapping="Wrap"
             VerticalScrollBarVisibility="Auto" />
 

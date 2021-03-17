@@ -163,7 +163,6 @@
                 <TextBox
                     x:Name="EncryptionKeyBox"
                     Width="167"
-                    Text="{Binding IsAsync=True, Mode=OneWay}"
                     TextChanged="EncryptionKeyBox_TextChanged" />
 
                 <TextBlock Text="FileWrite Delay" />
@@ -174,7 +173,6 @@
                     GotFocus="FileWriteDelayBox_GotFocus"
                     LostFocus="FileWriteDelayBox_LostFocus"
                     PreviewKeyDown="FileWriteDelayBox_PreviewKeyDown"
-                    Text="{Binding IsAsync=True, UpdateSourceTrigger=LostFocus, Mode=OneWay}"
                     TextChanged="FileWriteDelayBox_TextChanged" />
 
                 <TextBlock Text="Encryption Type" />
@@ -209,7 +207,6 @@
                     x:Name="BufferSizeBox"
                     Width="167"
                     PreviewKeyDown="BufferSizeBox_PreviewKeyDown"
-                    Text="{Binding IsAsync=True, Mode=OneWay}"
                     TextChanged="BufferSizeBox_TextChanged" />
 
             </MenuItem>
