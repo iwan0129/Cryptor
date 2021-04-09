@@ -1,8 +1,10 @@
-﻿using Cryptor.Encryption;
+﻿using Cryptor.Data;
+using Cryptor.Encryption;
 using System;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Threading;
 using String = Cryptor.Converters.String;
 
 namespace Cryptor.Pages
@@ -10,11 +12,14 @@ namespace Cryptor.Pages
     /// <summary>
     /// Interaction logic for DataPage.xaml
     /// </summary>
-    public partial class DataPage : Page
+    public partial class DataPage : Page, IDisposable
     {
         private IEncryption encryption;
 
-        private String data = new();
+        private bool disposed;
+
+        private StringModel inputModel = new();
+        private StringModel outputModel = new();
 
         public DataPage()
         {
@@ -34,63 +39,74 @@ namespace Cryptor.Pages
 
             EncryptionKeyBox.Text = encryption.GetKey();
 
+            InputBox.DataContext = inputModel;
+
+            OutputBox.DataContext = outputModel;
+
+            inputModel.OnDataChangedEvent += InputModel_OnDataChangedEvent;
+
             InputBox.Text = "Enter Data";
+        }
+
+        private void InputModel_OnDataChangedEvent(object sender, string data)
+        {
+            Dispatcher.BeginInvoke(
+                (Action)(() =>
+                {
+                    if (EncryptionKeyBox.Text.Length < 8)
+                    {
+                        MessageBox.Show("The Encryption Key Cannot Be Less Than 8 Chars", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+
+                        outputModel.Data = null;
+                    }
+                    if (!string.IsNullOrEmpty(inputModel.Data) && encryption != null)
+                    {
+                        UpdateOutput(inputModel.Data);
+                    }
+                    else
+                    {
+                        outputModel.Data = null;
+                    }
+
+                }),
+                DispatcherPriority.Background);
+        }
+
+        ~DataPage()
+        {
+            Dispose(false);
         }
 
         private void UpdateOutput(string data)
         {
             try
             {
+                String encryptedData = new(data);
+
+                byte[] bytes = encryptedData.ToArray();
+
                 switch (encryption.GetType())
                 {
                     case EncryptionType.SHA256:
                         {
-                            this.data.Value = data;
-
-                            byte[] _data = this.data.ToArray();
-
-                            this.data.Value = BitConverter.ToString(encryption.Apply(_data, 0, _data.Length)).Replace("-", null);
+                            encryptedData.Value = BitConverter.ToString(encryption.Apply(bytes, 0, bytes.Length)).Replace("-", null);
                         }
                         break;
 
                     default:
                         {
-                            this.data.Value = data;
-
-                            byte[] _data = this.data.ToArray();
-
-                            _data = EncryptBox?.IsChecked ?? false
-                                ? encryption.Apply(_data, 0, _data.Length)
-                                : encryption.Remove(_data, 0, _data.Length);
-
-                            this.data.Write(_data);
+                            encryptedData.Write(EncryptBox?.IsChecked ?? false
+                                ? encryption.Apply(bytes, 0, bytes.Length)
+                                : encryption.Remove(bytes, 0, bytes.Length));
                         }
                         break;
                 }
 
-                OutputBox.Text = this.data.Value;
+                outputModel.Data = encryptedData.Value;
             }
             catch
             {
-                OutputBox.Text = null;
-            }
-        }
-
-        private void InputBox_TextChanged(object sender, TextChangedEventArgs e)
-        {
-            if (EncryptionKeyBox.Text.Length < 8)
-            {
-                MessageBox.Show("The Encryption Key Cannot Be Less Than 8 Chars", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
-
-                OutputBox.Text = null;
-            }
-            else if (!string.IsNullOrEmpty(InputBox.Text) && encryption != null)
-            {
-                UpdateOutput(InputBox.Text);
-            }
-            else
-            {
-                OutputBox.Text = null;
+                outputModel.Data = null;
             }
         }
 
@@ -171,9 +187,9 @@ namespace Cryptor.Pages
                         break;
                 }
 
-                if (!string.IsNullOrEmpty(InputBox.Text))
+                if (!string.IsNullOrEmpty(inputModel.Data))
                 {
-                    UpdateOutput(InputBox.Text);
+                    UpdateOutput(inputModel.Data);
                 }
             }
             catch
@@ -188,9 +204,9 @@ namespace Cryptor.Pages
             {
                 encryption.ChangeKey(EncryptionKeyBox.Text);
 
-                if (!string.IsNullOrEmpty(InputBox.Text))
+                if (!string.IsNullOrEmpty(inputModel.Data))
                 {
-                    UpdateOutput(InputBox.Text);
+                    UpdateOutput(inputModel.Data);
                 }
             }
             else
@@ -202,7 +218,7 @@ namespace Cryptor.Pages
 
                     default:
 
-                        OutputBox.Text = null;
+                        outputModel.Data = null;
 
                         break;
                 }
@@ -213,7 +229,7 @@ namespace Cryptor.Pages
         {
             if (DecryptBox?.IsChecked ?? false)
             {
-                InputBox.Text = OutputBox.Text = null;
+                inputModel.Data = outputModel.Data = null;
             }
 
             EncryptBox.IsChecked = true;
@@ -225,12 +241,36 @@ namespace Cryptor.Pages
         {
             if (EncryptBox?.IsChecked ?? false)
             {
-                InputBox.Text = OutputBox.Text = null;
+                inputModel.Data = outputModel.Data = null;
             }
 
             EncryptBox.IsChecked = false;
 
             DecryptBox.IsChecked = true;
+        }
+
+        protected virtual void Dispose(bool disposing)
+        {
+            if (!disposed)
+            {
+                disposed = true;
+
+                if (disposing)
+                {
+                    inputModel?.Dispose();
+
+                    outputModel?.Dispose();
+                }
+
+                inputModel = outputModel = null;
+            }
+        }
+
+        public void Dispose()
+        {
+            Dispose(true);
+
+            GC.SuppressFinalize(this);
         }
     }
 }

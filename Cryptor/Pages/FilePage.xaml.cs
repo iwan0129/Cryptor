@@ -15,7 +15,7 @@ namespace Cryptor.Pages
     /// <summary>
     /// Interaction logic for FilePage.xaml
     /// </summary>
-    public partial class FilePage : Page
+    public partial class FilePage : Page, IDisposable
     {
         private const string PauseCryptoTask = "Pause CryptoTask";
         private const string ResumeCryptoTask = "Resume CryptoTask";
@@ -44,9 +44,11 @@ namespace Cryptor.Pages
             Key.Right
         };
 
-        private readonly List<FileView> Files;
+        private List<FileView> files;
 
         private IEncryption encryption;
+
+        private bool disposed;
 
         public FilePage()
         {
@@ -70,9 +72,14 @@ namespace Cryptor.Pages
 
             BufferSizeBox.Text = FileView.BufferSize.ToString();
 
-            Files = new();
+            files = new();
 
-            FileGrid.ItemsSource = Files;
+            FileGrid.ItemsSource = files;
+        }
+
+        ~FilePage()
+        {
+            Dispose(false);
         }
 
         private void OnEncryptOperation(IAsyncResult asyncResult)
@@ -129,9 +136,9 @@ namespace Cryptor.Pages
                 {
                     foreach (string filePath in OFD.FileNames)
                     {
-                        if (Files.Find(file => file.FullPath == filePath) == null)
+                        if (files.Find(file => file.FullPath == filePath) == null)
                         {
-                            Files.Add(new(filePath));
+                            files.Add(new(filePath));
                         }
                     }
 
@@ -152,7 +159,7 @@ namespace Cryptor.Pages
             {
                 foreach (FileView file in FileGrid.SelectedItems.ToArray<FileView>())
                 {
-                    Files.Remove(file);
+                    files.Remove(file);
 
                     file.Dispose();
                 }
@@ -332,6 +339,33 @@ namespace Cryptor.Pages
                     ? DecryptFiles
                     : EncryptFiles;
             }
+        }
+
+        protected virtual void Dispose(bool disposing)
+        {
+            if (!disposed)
+            {
+                disposed = true;
+
+                if (disposing)
+                {
+                    encryption?.Dispose();
+
+                    files?.Clear();
+                }
+
+                encryption = null;
+
+                files = null;
+            }
+        }
+
+
+        public void Dispose()
+        {
+            Dispose(true);
+
+            GC.SuppressFinalize(this);
         }
     }
 }
