@@ -3,8 +3,6 @@ using System.ComponentModel;
 
 namespace Cryptor.Data
 {
-    internal delegate void OnDataChange(object sender, string data);
-
     internal class StringModel : IDisposable, INotifyPropertyChanged
     {
         private string data;
@@ -12,8 +10,6 @@ namespace Cryptor.Data
         private bool disposed;
 
         public event PropertyChangedEventHandler PropertyChanged;
-
-        public event OnDataChange OnDataChangedEvent;
 
         public string Data
         {
@@ -24,8 +20,6 @@ namespace Cryptor.Data
                 data = value;
 
                 PropertyChanged?.BeginInvoke(this, new(nameof(Data)), null, null);
-
-                OnDataChangedEvent?.BeginInvoke(this, value, null, null);
             }
         }
 

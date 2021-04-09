@@ -43,33 +43,7 @@ namespace Cryptor.Pages
 
             OutputBox.DataContext = outputModel;
 
-            inputModel.OnDataChangedEvent += InputModel_OnDataChangedEvent;
-
             InputBox.Text = "Enter Data";
-        }
-
-        private void InputModel_OnDataChangedEvent(object sender, string data)
-        {
-            Dispatcher.BeginInvoke(
-                (Action)(() =>
-                {
-                    if (EncryptionKeyBox.Text.Length < 8)
-                    {
-                        MessageBox.Show("The Encryption Key Cannot Be Less Than 8 Chars", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
-
-                        outputModel.Data = null;
-                    }
-                    if (!string.IsNullOrEmpty(inputModel.Data) && encryption != null)
-                    {
-                        UpdateOutput(inputModel.Data);
-                    }
-                    else
-                    {
-                        outputModel.Data = null;
-                    }
-
-                }),
-                DispatcherPriority.Background);
         }
 
         ~DataPage()
@@ -105,6 +79,24 @@ namespace Cryptor.Pages
                 outputModel.Data = encryptedData.Value;
             }
             catch
+            {
+                outputModel.Data = null;
+            }
+        }
+
+        private void InputBox_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            if (EncryptionKeyBox.Text.Length < 8)
+            {
+                MessageBox.Show("The Encryption Key Cannot Be Less Than 8 Chars", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+
+                outputModel.Data = null;
+            }
+            if (!string.IsNullOrEmpty(inputModel.Data) && encryption != null)
+            {
+                UpdateOutput(inputModel.Data);
+            }
+            else
             {
                 outputModel.Data = null;
             }
