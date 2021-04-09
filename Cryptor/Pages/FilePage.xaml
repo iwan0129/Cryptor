@@ -92,14 +92,6 @@
                     Header=" Progress"
                     IsReadOnly="True" />
 
-                <DataGridTextColumn
-                    Width="*"
-                    MinWidth="280"
-                    Binding="{Binding FullPath, IsAsync=True, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                    CanUserResize="False"
-                    FontSize="25"
-                    Header=" FullPath" />
-
             </DataGrid.Columns>
 
             <DataGrid.ContextMenu>
@@ -142,6 +134,13 @@
                         x:Name="CancelCryptoTaskButton"
                         Click="CancelCryptoTaskButton_Click"
                         Header="Cancel CryptoTask" />
+
+                    <Separator />
+
+                    <MenuItem
+                        x:Name="CopyFilePathButton"
+                        Click="CopyFilePathButton_Click"
+                        Header="Copy FilePath" />
 
                 </ContextMenu>
 

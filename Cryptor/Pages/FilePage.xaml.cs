@@ -371,5 +371,15 @@ namespace Cryptor.Pages
 
             GC.SuppressFinalize(this);
         }
+
+        private void CopyFilePathButton_Click(object sender, RoutedEventArgs e)
+        {
+            FileView file = (FileView)FileGrid.SelectedItem;
+
+            if (file != null)
+            {
+                Clipboard.SetText(file.FullPath);
+            }
+        }
     }
 }
