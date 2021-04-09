@@ -116,7 +116,7 @@
             FontSize="24"
             Foreground="White"
             PreviewTextInput="InputBox_PreviewTextInput"
-            Text="{Binding Data, IsAsync=False, Mode=OneWayToSource, UpdateSourceTrigger=PropertyChanged}"
+            Text="{Binding Data, IsAsync=False, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
             TextWrapping="Wrap"
             VerticalScrollBarVisibility="Auto" TextChanged="InputBox_TextChanged" />
 
