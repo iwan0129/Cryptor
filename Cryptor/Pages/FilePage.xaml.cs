@@ -318,7 +318,9 @@ namespace Cryptor.Pages
 
         private void PauseCryptoTaskButton_Click(object sender, RoutedEventArgs e)
         {
-            foreach (FileView file in FileGrid.SelectedItems.ToArray<FileView>().FindAll(_file => _file.RunningCryptoOperation))
+            foreach (FileView file in FileGrid.SelectedItems
+                .ToArray<FileView>()
+                .FindAll(_file => _file.RunningCryptoOperation))
             {
                 file.CryptoTask.IsPauseRequested = !file.CryptoTask.IsPauseRequested;
             }
@@ -326,16 +328,18 @@ namespace Cryptor.Pages
 
         private void ContextMenu_Opened(object sender, RoutedEventArgs e)
         {
-            if (FileGrid.SelectedItem is FileView _file && _file != null)
+            FileView file = (FileView)FileGrid.SelectedItem;
+
+            if (file != null)
             {
-                if (_file.CryptoTask != null)
+                if (file.CryptoTask != null)
                 {
-                    PauseCryptoTaskButton.Header = _file.CryptoTask.IsPauseRequested
+                    PauseCryptoTaskButton.Header = file.CryptoTask.IsPauseRequested
                         ? ResumeCryptoTask
                         : PauseCryptoTask;
                 }
 
-                CryptoOperationButton.Header = _file.IsEncrypted()
+                CryptoOperationButton.Header = file.IsEncrypted()
                     ? DecryptFiles
                     : EncryptFiles;
             }
