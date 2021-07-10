@@ -1,11 +1,11 @@
 ﻿using Cryptor.Data;
 using Cryptor.Encryption;
+using Cryptor.Interfaces;
 using System;
+using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using System.Windows.Threading;
-using String = Cryptor.Converters.String;
 
 namespace Cryptor.Pages
 {
@@ -51,32 +51,23 @@ namespace Cryptor.Pages
             Dispose(false);
         }
 
-        private void UpdateOutput(string data)
+        private void UpdateOutput()
         {
             try
             {
-                String encryptedData = new(data);
+                byte[] bytes = (EncryptBox?.IsChecked ?? false)
+                    ? Encoding.UTF8.GetBytes(inputModel)
+                    : Convert.FromBase64String(inputModel);
 
-                byte[] bytes = encryptedData.ToArray();
-
-                switch (encryption.GetType())
+                outputModel.Data = encryption.GetType() switch
                 {
-                    case EncryptionType.SHA256:
-                        {
-                            encryptedData.Value = BitConverter.ToString(encryption.Apply(bytes, 0, bytes.Length)).Replace("-", null);
-                        }
-                        break;
-
-                    default:
-                        {
-                            encryptedData.Write(EncryptBox?.IsChecked ?? false
-                                ? encryption.Apply(bytes, 0, bytes.Length)
-                                : encryption.Remove(bytes, 0, bytes.Length));
-                        }
-                        break;
-                }
-
-                outputModel.Data = encryptedData.Value;
+                    EncryptionType.SHA256 => BitConverter
+                    .ToString(encryption.Apply(bytes, 0, bytes.Length))
+                    .Replace("-", null),
+                    _ => (EncryptBox?.IsChecked ?? false)
+                    ? Convert.ToBase64String(encryption.Apply(bytes, 0, bytes.Length))
+                    : Encoding.UTF8.GetString(encryption.Remove(bytes, 0, bytes.Length))
+                };
             }
             catch
             {
@@ -94,7 +85,7 @@ namespace Cryptor.Pages
             }
             if (!string.IsNullOrEmpty(inputModel.Data) && encryption != null)
             {
-                UpdateOutput(inputModel.Data);
+                UpdateOutput();
             }
             else
             {
@@ -181,7 +172,7 @@ namespace Cryptor.Pages
 
                 if (!string.IsNullOrEmpty(inputModel.Data))
                 {
-                    UpdateOutput(inputModel.Data);
+                    UpdateOutput();
                 }
             }
             catch
@@ -198,7 +189,7 @@ namespace Cryptor.Pages
 
                 if (!string.IsNullOrEmpty(inputModel.Data))
                 {
-                    UpdateOutput(inputModel.Data);
+                    UpdateOutput();
                 }
             }
             else
@@ -206,6 +197,7 @@ namespace Cryptor.Pages
                 switch (encryption.GetType())
                 {
                     case EncryptionType.SHA256:
+
                         break;
 
                     default:

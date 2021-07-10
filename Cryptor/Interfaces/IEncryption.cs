@@ -1,7 +1,8 @@
-﻿using System;
+﻿using Cryptor.Encryption;
+using System;
 using System.Security.Cryptography;
 
-namespace Cryptor.Encryption
+namespace Cryptor.Interfaces
 {
     internal interface IEncryption : IDisposable
     {

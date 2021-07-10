@@ -1,10 +1,11 @@
 ﻿using Cryptor.Encryption;
+using Cryptor.Interfaces;
 using System;
 using System.ComponentModel;
 using System.IO;
 using System.Security.Cryptography;
+using System.Text;
 using System.Threading.Tasks;
-using String = Cryptor.Converters.String;
 
 namespace Cryptor.Data
 {
@@ -18,15 +19,14 @@ namespace Cryptor.Data
 
     internal class FileView : IDisposable, INotifyPropertyChanged
     {
+        private int fileOffset;
+
         private string fileName;
-
         private string fileType;
-
         private string fullPath;
+        private string progress;
 
         private EncryptionType encryption;
-
-        private string progress;
 
         private bool disposed;
 
@@ -110,7 +110,42 @@ namespace Cryptor.Data
 
                 FileType = Path.GetExtension(filePath);
 
-                Encryption = GetEncryption();
+                UpdateEncryption();
+            }
+        }
+
+        private void UpdateEncryption()
+        {
+            try
+            {
+                using FileStream fstream = new(FullPath, FileMode.Open, FileAccess.Read, FileShare.None);
+
+                byte[] header = new byte[4];
+
+                int readBytes = fstream.Read(header, 0, header.Length);
+
+                if (readBytes > 0)
+                {
+                    string[] dataTypes = Encoding.UTF8
+                        .GetString(header, 0, readBytes)
+                        .Split(new[] { "\n" }, StringSplitOptions.RemoveEmptyEntries);
+
+                    if (dataTypes.Length > 0
+                        && int.TryParse(dataTypes[0], out int encryptionType))
+                    {
+                        Encryption = (EncryptionType)encryptionType;
+
+                        fileOffset = dataTypes[0].Length + 1;
+
+                        return;
+                    }
+                }
+
+                Encryption = EncryptionType.None;
+            }
+            catch
+            {
+                Encryption = EncryptionType.Unknown;
             }
         }
 
@@ -137,7 +172,9 @@ namespace Cryptor.Data
                     using (FileStream fOutput = new(newFile, FileMode.OpenOrCreate, FileAccess.Write, FileShare.None))
                     using (CryptoStream cstream = new(fOutput, encryption.CreateEncryptor(), CryptoStreamMode.Write))
                     {
-                        byte[] header = new String($"{(int)encryption.GetType()}\n").ToArray();
+                        fOutput.SetLength(0);
+
+                        byte[] header = Encoding.UTF8.GetBytes($"{(int)encryption.GetType()}\n");
 
                         fOutput.Write(header, 0, header.Length);
 
@@ -198,7 +235,9 @@ namespace Cryptor.Data
                     using (FileStream fOutput = new(newFile, FileMode.OpenOrCreate, FileAccess.Write, FileShare.None))
                     using (CryptoStream cstream = new(fInput, encryption.CreateDecryptor(), CryptoStreamMode.Read))
                     {
-                        fInput.Seek(4, SeekOrigin.Begin);
+                        fOutput.SetLength(0);
+
+                        fInput.Seek(fileOffset, SeekOrigin.Begin);
 
                         byte[] buffer = new byte[BufferSize];
 
@@ -263,7 +302,9 @@ namespace Cryptor.Data
                         using (FileStream fOutput = new(newFile, FileMode.OpenOrCreate, FileAccess.Write, FileShare.None))
                         using (CryptoStream cstream = new(fOutput, encryption.CreateEncryptor(), CryptoStreamMode.Write))
                         {
-                            byte[] header = new String($"{(int)encryption.GetType()}\n").ToArray();
+                            fOutput.SetLength(0);
+
+                            byte[] header = Encoding.UTF8.GetBytes($"{(int)encryption.GetType()}\n");
 
                             fOutput.Write(header, 0, header.Length);
 
@@ -312,7 +353,7 @@ namespace Cryptor.Data
                                 File.Move(newFile, FullPath);
                             }
 
-                            Encryption = GetEncryption();
+                            UpdateEncryption();
 
                             status = CryptoStatus.Success;
                         }
@@ -337,7 +378,7 @@ namespace Cryptor.Data
                             File.Delete(newFile);
                         }
 
-                        Encryption = GetEncryption();
+                        UpdateEncryption();
 
                         return new(CryptoStatus.Failed, CryptoTask.IsCancellationRequested
                             ? null
@@ -383,7 +424,9 @@ namespace Cryptor.Data
                         using (FileStream fOutput = new(newFile, FileMode.OpenOrCreate, FileAccess.Write, FileShare.None))
                         using (CryptoStream cstream = new(fInput, encryption.CreateDecryptor(), CryptoStreamMode.Read))
                         {
-                            fInput.Seek(4, SeekOrigin.Begin);
+                            fOutput.SetLength(0);
+
+                            fInput.Seek(fileOffset, SeekOrigin.Begin);
 
                             byte[] buffer = new byte[BufferSize];
 
@@ -426,7 +469,7 @@ namespace Cryptor.Data
                                 File.Move(newFile, FullPath);
                             }
 
-                            Encryption = GetEncryption();
+                            UpdateEncryption();
 
                             status = CryptoStatus.Success;
                         }
@@ -451,7 +494,7 @@ namespace Cryptor.Data
                             File.Delete(newFile);
                         }
 
-                        Encryption = GetEncryption();
+                        UpdateEncryption();
 
                         return new(CryptoStatus.Failed, CryptoTask.IsCancellationRequested
                             ? null
@@ -476,36 +519,6 @@ namespace Cryptor.Data
         public FileTaskResult<CryptoStatus> EndCrypto(IAsyncResult asyncResult)
         {
             return ((Task<FileTaskResult<CryptoStatus>>)asyncResult).Result;
-        }
-
-        public EncryptionType GetEncryption()
-        {
-            try
-            {
-                using FileStream fstream = new(FullPath, FileMode.Open, FileAccess.Read, FileShare.None);
-
-                byte[] header = new byte[4];
-
-                int readBytes = fstream.Read(header, 0, header.Length);
-
-                if (readBytes > 0)
-                {
-                    String data = new(header, 0, readBytes);
-
-                    string[] dataTypes = data.Value.Split(new[] { "\n" }, StringSplitOptions.RemoveEmptyEntries);
-
-                    if (dataTypes.Length > 0 && int.TryParse(dataTypes[0], out int encryptionType))
-                    {
-                        return (EncryptionType)encryptionType;
-                    }
-                }
-
-                return EncryptionType.None;
-            }
-            catch
-            {
-                return EncryptionType.Unknown;
-            }
         }
 
         protected virtual void Dispose(bool disposing)

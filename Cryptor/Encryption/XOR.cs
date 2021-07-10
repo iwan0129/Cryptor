@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Cryptor.Interfaces;
+using System;
 using System.Security.Cryptography;
 
 namespace Cryptor.Encryption

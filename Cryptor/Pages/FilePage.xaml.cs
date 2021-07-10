@@ -1,5 +1,6 @@
 ﻿using Cryptor.Data;
 using Cryptor.Encryption;
+using Cryptor.Interfaces;
 using Cryptor.Utilities;
 using Microsoft.Win32;
 using System;

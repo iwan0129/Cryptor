@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Cryptor.Interfaces;
+using System;
 using System.Security.Cryptography;
 
 namespace Cryptor.Encryption
@@ -39,7 +40,7 @@ namespace Cryptor.Encryption
             return null;
         }
 
-        EncryptionType IEncryption.GetType()
+        public new EncryptionType GetType()
         {
             return EncryptionType.SHA256;
         }

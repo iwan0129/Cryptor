@@ -80,11 +80,9 @@
       <DependentUpon>App.xaml</DependentUpon>
       <SubType>Code</SubType>
     </Compile>
-    <Compile Include="Converters\Char.cs" />
-    <Compile Include="Converters\String.cs" />
     <Compile Include="Encryption\AES.cs" />
     <Compile Include="Encryption\EncryptionType.cs" />
-    <Compile Include="Encryption\IEncryption.cs" />
+    <Compile Include="Interfaces\IEncryption.cs" />
     <Compile Include="Encryption\TripleDES.cs" />
     <Compile Include="Encryption\XOR.cs" />
     <Compile Include="MainWindow.xaml.cs">

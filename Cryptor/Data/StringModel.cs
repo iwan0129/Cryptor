@@ -33,6 +33,19 @@ namespace Cryptor.Data
             Dispose(false);
         }
 
+        public static implicit operator StringModel(string str)
+        {
+            return new()
+            {
+                Data = str
+            };
+        }
+
+        public static implicit operator string(StringModel strModel)
+        {
+            return strModel.Data;
+        }
+
         protected virtual void Dispose(bool disposing)
         {
             if (!disposed)

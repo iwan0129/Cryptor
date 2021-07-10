@@ -2,7 +2,6 @@
     x:Class="Cryptor.Pages.DataPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:Converters="clr-namespace:Cryptor.Converters"
     xmlns:Data="clr-namespace:Cryptor.Data"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:local="clr-namespace:Cryptor.Pages"
@@ -117,8 +116,9 @@
             Foreground="White"
             PreviewTextInput="InputBox_PreviewTextInput"
             Text="{Binding Data, IsAsync=False, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+            TextChanged="InputBox_TextChanged"
             TextWrapping="Wrap"
-            VerticalScrollBarVisibility="Auto" TextChanged="InputBox_TextChanged" />
+            VerticalScrollBarVisibility="Auto" />
 
         <TextBox
             x:Name="OutputBox"
