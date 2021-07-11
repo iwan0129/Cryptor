@@ -60,7 +60,7 @@
 
                 <DataGridTextColumn
                     Width="*"
-                    MinWidth="200"
+                    MinWidth="270"
                     Binding="{Binding FileName, IsAsync=True, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                     CanUserResize="False"
                     FontSize="25"
@@ -68,7 +68,7 @@
 
                 <DataGridTextColumn
                     Width="*"
-                    MinWidth="100"
+                    MinWidth="180"
                     Binding="{Binding FileType, IsAsync=True, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                     CanUserResize="False"
                     FontSize="25"

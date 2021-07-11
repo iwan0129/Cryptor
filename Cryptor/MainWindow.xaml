@@ -7,10 +7,10 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     x:Name="MainWin"
     Title="Cryptor"
-    Width="800"
-    Height="450"
-    MinWidth="800"
-    MinHeight="450"
+    Width="900"
+    Height="500"
+    MinWidth="950"
+    MinHeight="500"
     Background="#FF383434"
     SnapsToDevicePixels="True"
     mc:Ignorable="d">
@@ -21,9 +21,9 @@
 
             <ColumnDefinition Width="0*" />
 
-            <ColumnDefinition Width="65*" />
+            <ColumnDefinition Width="150" />
 
-            <ColumnDefinition Width="65*" />
+            <ColumnDefinition Width="80*" />
 
             <ColumnDefinition Width="0*" />
 
@@ -31,42 +31,50 @@
 
         <Grid.RowDefinitions>
 
-            <RowDefinition Height="47*" />
+            <RowDefinition Height="0*" />
 
-            <RowDefinition Height="372*" />
+            <RowDefinition />
 
             <RowDefinition Height="0*" />
 
         </Grid.RowDefinitions>
 
-        <Button
-            x:Name="DataPageButton"
-            Grid.Row="0"
-            Grid.Column="1"
-            Background="#FF383434"
-            BorderBrush="White"
-            Click="DataPageButton_Click"
-            Content="Data"
-            FontSize="32"
-            Foreground="White" />
-
         <Frame
             x:Name="FrameView"
             Grid.Row="1"
-            Grid.Column="1"
-            Grid.ColumnSpan="2"
+            Grid.Column="2"
             NavigationUIVisibility="Hidden" />
 
-        <Button
-            x:Name="FilePageButton"
-            Grid.Row="0"
-            Grid.Column="2"
-            Background="#FF383434"
-            BorderBrush="White"
-            Click="FilePageButton_Click"
-            Content="File"
-            FontSize="32"
-            Foreground="White" />
+        <Border
+            Grid.Row="1"
+            Grid.Column="1"
+            BorderBrush="#FFB0B0B0"
+            BorderThickness="1">
+
+            <StackPanel>
+
+                <Button
+                    x:Name="DataPageButton"
+                    Background="#FF383434"
+                    BorderBrush="White"
+                    Click="DataPageButton_Click"
+                    Content="Data"
+                    FontSize="32"
+                    Foreground="White" />
+
+                <Button
+                    x:Name="FilePageButton"
+                    Margin="0,5,0,0"
+                    Background="#FF383434"
+                    BorderBrush="White"
+                    Click="FilePageButton_Click"
+                    Content="File"
+                    FontSize="32"
+                    Foreground="White" />
+
+            </StackPanel>
+
+        </Border>
 
     </Grid>
 
