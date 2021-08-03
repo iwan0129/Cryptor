@@ -19,7 +19,7 @@ namespace Cryptor.Data
 
     internal class FileView : IDisposable, INotifyPropertyChanged
     {
-        private int fileOffset;
+        private int contentOffset;
 
         private string fileName;
         private string fileType;
@@ -135,7 +135,7 @@ namespace Cryptor.Data
                     {
                         Encryption = (EncryptionType)encryptionType;
 
-                        fileOffset = dataTypes[0].Length + 1;
+                        contentOffset = dataTypes[0].Length + 1;
 
                         return;
                     }
@@ -237,7 +237,7 @@ namespace Cryptor.Data
                     {
                         fOutput.SetLength(0);
 
-                        fInput.Seek(fileOffset, SeekOrigin.Begin);
+                        fInput.Seek(contentOffset, SeekOrigin.Begin);
 
                         byte[] buffer = new byte[BufferSize];
 
@@ -426,7 +426,7 @@ namespace Cryptor.Data
                         {
                             fOutput.SetLength(0);
 
-                            fInput.Seek(fileOffset, SeekOrigin.Begin);
+                            fInput.Seek(contentOffset, SeekOrigin.Begin);
 
                             byte[] buffer = new byte[BufferSize];
 

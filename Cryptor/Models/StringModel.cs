@@ -1,7 +1,7 @@
 ﻿using System;
 using System.ComponentModel;
 
-namespace Cryptor.Data
+namespace Cryptor.Models
 {
     internal class StringModel : IDisposable, INotifyPropertyChanged
     {

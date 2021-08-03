@@ -1,6 +1,6 @@
-﻿using Cryptor.Data;
-using Cryptor.Encryption;
+﻿using Cryptor.Encryption;
 using Cryptor.Interfaces;
+using Cryptor.Models;
 using System;
 using System.Text;
 using System.Windows;
