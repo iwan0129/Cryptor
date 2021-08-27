@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Cryptor.Models;
+using System;
 using System.Diagnostics;
 using System.Threading;
 using System.Threading.Tasks;
@@ -11,7 +12,7 @@ namespace Cryptor.Data
 
         private bool disposed;
 
-        public FileView FileSource { get; private set; }
+        public FileView FileView { get; private set; }
 
         public AsyncCallback Callback { get; private set; }
 
@@ -37,7 +38,7 @@ namespace Cryptor.Data
 
         public FileTask(FileView fileSource, Func<T> func, AsyncCallback callback, object state)
         {
-            FileSource = fileSource;
+            FileView = fileSource;
 
             TokenSource = new();
 
@@ -112,7 +113,7 @@ namespace Cryptor.Data
 
                 TokenSource = null;
 
-                FileSource = null;
+                FileView = null;
 
                 task = null;
 

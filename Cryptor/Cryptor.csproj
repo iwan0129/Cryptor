@@ -61,7 +61,7 @@
     </ApplicationDefinition>
     <Compile Include="Data\FileTask.cs" />
     <Compile Include="Data\FileTaskResult.cs" />
-    <Compile Include="Data\FileView.cs" />
+    <Compile Include="Models\FileView.cs" />
     <Compile Include="Models\StringModel.cs" />
     <Compile Include="Encryption\SHA256.cs" />
     <Compile Include="Pages\DataPage.xaml.cs">

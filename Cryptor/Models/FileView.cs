@@ -1,4 +1,5 @@
-﻿using Cryptor.Encryption;
+﻿using Cryptor.Data;
+using Cryptor.Encryption;
 using Cryptor.Interfaces;
 using System;
 using System.ComponentModel;
@@ -7,7 +8,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace Cryptor.Data
+namespace Cryptor.Models
 {
     [Flags]
     internal enum CryptoStatus : int
