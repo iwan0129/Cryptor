@@ -45,8 +45,15 @@
                 </p>
 
                 <label class="field-label" for="file-key">Encryption key</label>
-                <input id="file-key" class="number-input" type="password" placeholder="At least 8 characters"
-                       @bind="fileKey" />
+                <div class="password-wrap">
+                    <input id="file-key" class="number-input" type="@(revealFileKey ? "text" : "password")"
+                           placeholder="At least 8 characters" @bind="fileKey" />
+                    <button type="button" class="reveal-toggle" @onclick="ToggleRevealFileKeyAsync"
+                            aria-label="@(revealFileKey ? "Hide key" : "Show key")"
+                            title="@(revealFileKey ? "Hide key" : "Show key")">
+                        @RevealIcon(revealFileKey)
+                    </button>
+                </div>
 
                 <div class="field-row">
                     <div>
@@ -117,8 +124,15 @@
                 @if (dataAlgorithm != "SHA256")
                 {
                     <label class="field-label" for="data-key">Encryption key</label>
-                    <input id="data-key" class="number-input" type="password" placeholder="At least 8 characters"
-                           @bind="dataKey" />
+                    <div class="password-wrap">
+                        <input id="data-key" class="number-input" type="@(revealDataKey ? "text" : "password")"
+                               placeholder="At least 8 characters" @bind="dataKey" />
+                        <button type="button" class="reveal-toggle" @onclick="ToggleRevealDataKeyAsync"
+                                aria-label="@(revealDataKey ? "Hide key" : "Show key")"
+                                title="@(revealDataKey ? "Hide key" : "Show key")">
+                            @RevealIcon(revealDataKey)
+                        </button>
+                    </div>
                 }
 
                 <div class="mode-switch" role="tablist" aria-label="Direction">
@@ -242,6 +256,7 @@
     // File mode state
     private string fileAlgorithm = "AESGCM";
     private string fileKey = string.Empty;
+    private bool revealFileKey;
     private int fileBufferSize = FileProcessor.DefaultBufferSize;
     private bool replaceOriginal;
     private List<FileRow> selectedFiles = [];
@@ -250,6 +265,7 @@
     // Data mode state
     private string dataAlgorithm = "AESGCM";
     private string dataKey = string.Empty;
+    private bool revealDataKey;
     private string dataInput = string.Empty;
     private string dataOutput = string.Empty;
 
@@ -268,6 +284,9 @@
             {
                 fileBufferSize = savedBufferSize;
             }
+
+            revealFileKey = await JS.InvokeAsync<bool>("cryptorPreferences.getKeyReveal", "file");
+            revealDataKey = await JS.InvokeAsync<bool>("cryptorPreferences.getKeyReveal", "data");
         }
         catch (JSException)
         {
@@ -551,6 +570,49 @@
         statusMessage = message;
         statusIsError = isError;
     }
+
+    private Task ToggleRevealFileKeyAsync() => ToggleKeyRevealAsync("file", ref revealFileKey);
+
+    private Task ToggleRevealDataKeyAsync() => ToggleKeyRevealAsync("data", ref revealDataKey);
+
+    private Task ToggleKeyRevealAsync(string field, ref bool visible)
+    {
+        visible = !visible;
+        return PersistKeyRevealAsync(field, visible);
+    }
+
+    private async Task PersistKeyRevealAsync(string field, bool visible)
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("cryptorPreferences.setKeyReveal", field, visible);
+        }
+        catch (JSException)
+        {
+            // Preference persistence is best-effort; the toggle still works in-session.
+        }
+    }
+
+    private RenderFragment RevealIcon(bool visible) => @<text>
+        @if (visible)
+        {
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 3l18 18" />
+                <path d="M10.6 5.1A10.4 10.4 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.1" />
+                <path d="M6.6 6.6C3.8 8.6 2 12 2 12s3.5 7 10 7c1.9 0 3.6-.5 5.1-1.3" />
+                <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" />
+            </svg>
+        }
+        else
+        {
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z" />
+                <circle cx="12" cy="12" r="3" />
+            </svg>
+        }
+    </text>;
 
     private void ToggleAll()
     {
