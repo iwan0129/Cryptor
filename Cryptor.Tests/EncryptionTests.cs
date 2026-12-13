@@ -18,6 +18,9 @@ public sealed class EncryptionTests
     [DataRow(EncryptionType.TripleDES)]
     [DataRow(EncryptionType.XOR)]
     [DataRow(EncryptionType.AESGCM)]
+    [DataRow(EncryptionType.ChaCha20Poly1305)]
+    [DataRow(EncryptionType.AesCcm)]
+    [DataRow(EncryptionType.ChaCha20)]
     public void Roundtrip_RestoresOriginalBytes(EncryptionType encryptionType)
     {
         byte[] plaintext = Encoding.UTF8.GetBytes("The quick brown fox jumps over the lazy dog. 0123456789");
@@ -39,6 +42,9 @@ public sealed class EncryptionTests
     [DataRow(EncryptionType.TripleDES)]
     [DataRow(EncryptionType.XOR)]
     [DataRow(EncryptionType.AESGCM)]
+    [DataRow(EncryptionType.ChaCha20Poly1305)]
+    [DataRow(EncryptionType.AesCcm)]
+    [DataRow(EncryptionType.ChaCha20)]
     public void ChangeKey_RotatesKeyMaterial(EncryptionType encryptionType)
     {
         byte[] plaintext = Encoding.UTF8.GetBytes("rotate me");
@@ -109,6 +115,8 @@ public sealed class FileProcessorTests
     [TestMethod]
     [DataRow(EncryptionType.AES)]
     [DataRow(EncryptionType.AESGCM)]
+    [DataRow(EncryptionType.ChaCha20Poly1305)]
+    [DataRow(EncryptionType.AesCcm)]
     [DataRow(EncryptionType.XOR)]
     public async Task EncryptDecryptFile_RoundtripsContent(EncryptionType encryptionType)
     {
@@ -138,6 +146,51 @@ public sealed class FileProcessorTests
                 bufferSize: 4096, progress: null, cancellationToken: default);
 
             string decryptedPath = Path.Combine(directory, "payload.bin.encrypted.decrypted");
+            Assert.IsTrue(File.Exists(decryptedPath));
+
+            byte[] roundtripped = await File.ReadAllBytesAsync(decryptedPath);
+            CollectionAssert.AreEqual(content, roundtripped);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public async Task EncryptDecryptFile_ChaCha20PerChunkNonces_RoundtripsContent(bool replaceOriginal)
+    {
+        // ChaCha20 carries an independent random nonce per transformed chunk
+        // (no continuous-stream transform), so files are exercised with a
+        // buffer size that does not divide the payload evenly.
+        string directory = Path.Combine(Path.GetTempPath(), "cryptor-tests-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+
+        try
+        {
+            string sourcePath = Path.Combine(directory, "payload.bin");
+            byte[] content = new byte[200_000];
+            Random.Shared.NextBytes(content);
+            await File.WriteAllBytesAsync(sourcePath, content);
+
+            FileProcessor processor = new();
+            await processor.EncryptFileAsync(
+                sourcePath, EncryptionType.ChaCha20, "file-key", replaceOriginal: replaceOriginal,
+                bufferSize: 4096, progress: null, cancellationToken: default);
+
+            string encryptedPath = Path.Combine(directory, replaceOriginal ? "payload.bin" : "payload.bin.encrypted");
+            Assert.IsTrue(File.Exists(encryptedPath));
+
+            EncryptionType headerType = await FileProcessor.ReadHeaderTypeAsync(encryptedPath);
+            Assert.AreEqual(EncryptionType.ChaCha20, headerType);
+
+            await processor.DecryptFileAsync(
+                encryptedPath, "file-key", replaceOriginal: false,
+                bufferSize: 4096, progress: null, cancellationToken: default);
+
+            string decryptedPath = Path.Combine(directory, replaceOriginal ? "payload.bin.decrypted" : "payload.bin.encrypted.decrypted");
             Assert.IsTrue(File.Exists(decryptedPath));
 
             byte[] roundtripped = await File.ReadAllBytesAsync(decryptedPath);
