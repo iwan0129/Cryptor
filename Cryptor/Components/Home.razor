@@ -93,14 +93,6 @@
                         </button>
                     }
                 </div>
-
-                @if (isBusy)
-                {
-                    <div class="progress-track" aria-label="Processing progress">
-                        <div class="progress-fill" style="width:@progressPercent%"></div>
-                    </div>
-                    <p class="helper-text">@progressPercent% complete</p>
-                }
             }
             else
             {
@@ -182,6 +174,14 @@
                 }
             </div>
 
+            @if (isBusy)
+            {
+                <div class="progress-track" aria-label="Processing progress">
+                    <div class="progress-fill" style="width:@progressPercent%"></div>
+                </div>
+                <p class="helper-text progress-caption">@progressPercent% complete</p>
+            }
+
             @if (isFileMode)
             {
                 <div class="file-grid-wrap">
@@ -249,6 +249,7 @@
     private string statusMessage = string.Empty;
     private bool statusIsError;
     private int progressPercent;
+    private int lastReportedPercent;
 
     // File mode state
     private string fileAlgorithm = "AESGCM";
@@ -388,6 +389,7 @@
 
         isBusy = true;
         progressPercent = 0;
+        lastReportedPercent = 0;
         statusMessage = string.Empty;
         statusIsError = false;
         cancellationTokenSource = new CancellationTokenSource();
@@ -412,7 +414,15 @@
 
                 IProgress<double> progress = new Progress<double>(value =>
                 {
-                    progressPercent = (int)Math.Round((processed + Math.Clamp(value, 0, 1)) * 100.0 / queue.Count);
+                    int percent = (int)Math.Round((processed + Math.Clamp(value, 0, 1)) * 100.0 / queue.Count);
+                    if (percent == lastReportedPercent)
+                    {
+                        return;
+                    }
+
+                    lastReportedPercent = percent;
+                    progressPercent = percent;
+                    InvokeAsync(StateHasChanged);
                 });
 
                 try
