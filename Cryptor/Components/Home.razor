@@ -174,14 +174,6 @@
                 }
             </div>
 
-            @if (isBusy)
-            {
-                <div class="progress-track" aria-label="Processing progress">
-                    <div class="progress-fill" style="width:@progressPercent%"></div>
-                </div>
-                <p class="helper-text progress-caption">@progressPercent% complete</p>
-            }
-
             @if (isFileMode)
             {
                 <div class="file-grid-wrap">
