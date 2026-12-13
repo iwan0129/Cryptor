@@ -174,6 +174,18 @@ h3 { margin-bottom: 5px; font-size: 15px; font-weight: 600; }
 .result-meta { margin: 10px 0 22px; color: #a4a6b1; font-size: 12px; }
 .strength-indicator { display: flex; align-items: center; gap: 6px; color: #83d59e; }
 .strength-indicator i { width: 6px; height: 6px; }
+.file-count-badge { padding: 4px 12px; border: 1px solid #3a3743; border-radius: 999px; background: #292630; color: #e7d8ff; font-size: 13px; font-weight: 700; }
+.file-grid-wrap { flex: 1; min-height: 0; margin-top: 24px; overflow: auto; border: 1px solid #2b2c33; border-radius: 9px; background: #111216; scrollbar-gutter: stable; }
+.file-grid { width: 100%; border-collapse: collapse; font-size: 13px; }
+.file-grid thead th { position: sticky; top: 0; z-index: 1; padding: 10px 12px; background: #1d1e24; color: #a8aab6; font-size: 11px; font-weight: 700; letter-spacing: .1em; text-align: left; text-transform: uppercase; }
+.file-grid tbody td { padding: 9px 12px; border-top: 1px solid #232429; color: #d7d8de; vertical-align: top; }
+.file-grid .file-name { overflow-wrap: anywhere; font-family: Consolas, "Cascadia Code", monospace; }
+.file-grid .file-size { color: #a8aab6; white-space: nowrap; }
+.file-grid-empty { margin: 0; padding: 26px 16px; color: #9294a1; font-size: 13px; text-align: center; }
+.status-badge { display: inline-block; padding: 3px 9px; border: 1px solid; border-radius: 999px; font-size: 11px; font-weight: 700; }
+.status-badge.pending { border-color: #383941; background: #222329; color: #a8aab6; }
+.status-badge.ok { border-color: #31533e; background: #1d3024; color: #76d598; }
+.status-badge.error { border-color: #59303a; background: #301d22; color: #ff9a9a; }
 .result-actions { gap: 9px; }
 .result-actions .primary-button { flex: 1; }
 .status-message { margin: 13px 0 0; color: #83d59e; font-size: 13px; }

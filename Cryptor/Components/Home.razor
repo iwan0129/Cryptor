@@ -64,20 +64,6 @@
 
                 <div class="divider"></div>
 
-                @if (selectedFiles.Count == 0)
-                {
-                    <p class="helper-text">No files selected yet.</p>
-                }
-                else
-                {
-                    <ul class="file-list">
-                        @foreach (string path in selectedFiles)
-                        {
-                            <li>@System.IO.Path.GetFileName(path)</li>
-                        }
-                    </ul>
-                }
-
                 <div class="mode-switch" role="tablist" aria-label="Direction">
                     <button class="@(isDecrypt ? "mode-button" : "mode-button selected")"
                             role="tab" aria-selected="@isDecrypt" @onclick="() => SetFileDirection(false)">
@@ -172,19 +158,60 @@
         <aside class="card result-card">
             <div class="result-heading">
                 <div>
-                    <p class="eyebrow">RESULT</p>
-                    <h2>Output</h2>
+                    <p class="eyebrow">@(isFileMode ? "FILES" : "RESULT")</p>
+                    <h2>@(isFileMode ? "Selected files" : "Output")</h2>
                 </div>
-                <span class="result-icon" aria-hidden="true">✓</span>
+                @if (isFileMode)
+                {
+                    <span class="file-count-badge">@selectedFiles.Count</span>
+                }
+                else
+                {
+                    <span class="result-icon" aria-hidden="true">✓</span>
+                }
             </div>
 
-            <textarea class="result-output" aria-label="Encryption result" readonly
-                      placeholder="The encrypted or decrypted value will appear here." @bind="dataOutput"></textarea>
+            @if (isFileMode)
+            {
+                <div class="file-grid-wrap">
+                    @if (selectedFiles.Count == 0)
+                    {
+                        <p class="file-grid-empty">No files selected yet — use "Add files" to build the grid.</p>
+                    }
+                    else
+                    {
+                        <table class="file-grid">
+                            <thead>
+                                <tr>
+                                    <th>File</th>
+                                    <th>Size</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (FileRow row in selectedFiles)
+                                {
+                                    <tr>
+                                        <td class="file-name" title="@row.Path">@row.Name</td>
+                                        <td class="file-size">@row.Size</td>
+                                        <td><span class="status-badge @StatusClass(row.Status)">@row.Status</span></td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    }
+                </div>
+            }
+            else
+            {
+                <textarea class="result-output" aria-label="Encryption result" readonly
+                          placeholder="The encrypted or decrypted value will appear here." @bind="dataOutput"></textarea>
 
-            <div class="result-meta">
-                <span>@(dataOutput.Length == 0 ? "—" : $"{dataOutput.Length} characters")</span>
-                <span class="strength-indicator"><i></i> Secure locally</span>
-            </div>
+                <div class="result-meta">
+                    <span>@(dataOutput.Length == 0 ? "—" : $"{dataOutput.Length} characters")</span>
+                    <span class="strength-indicator"><i></i> Secure locally</span>
+                </div>
+            }
         </aside>
     </section>
 </main>
@@ -203,7 +230,7 @@
     private string fileKey = string.Empty;
     private int fileBufferSize = FileProcessor.DefaultBufferSize;
     private bool replaceOriginal;
-    private List<string> selectedFiles = [];
+    private List<FileRow> selectedFiles = [];
     private CancellationTokenSource? cancellationTokenSource;
 
     // Data mode state
@@ -275,10 +302,12 @@
 
         foreach (string path in files)
         {
-            if (!selectedFiles.Contains(path))
+            if (selectedFiles.Any(row => row.Path == path))
             {
-                selectedFiles.Add(path);
+                continue;
             }
+
+            selectedFiles.Add(new FileRow(path, System.IO.Path.GetFileName(path), FormatSize(path)));
         }
 
         statusMessage = files.Count == 0 ? string.Empty : $"{files.Count} file(s) added.";
@@ -319,11 +348,17 @@
         int failed = 0;
         string? firstError = null;
 
+        foreach (FileRow row in selectedFiles)
+        {
+            row.Status = "Pending";
+        }
+
         try
         {
-            foreach (string path in selectedFiles.ToList())
+            foreach (FileRow row in selectedFiles.ToList())
             {
                 cancellationTokenSource.Token.ThrowIfCancellationRequested();
+                StateHasChanged();
 
                 IProgress<double> progress = new Progress<double>(value =>
                 {
@@ -335,14 +370,15 @@
                     if (isDecrypt)
                     {
                         await FileProcessor.DecryptFileAsync(
-                            path, fileKey, replaceOriginal, fileBufferSize, progress, cancellationTokenSource.Token);
+                            row.Path, fileKey, replaceOriginal, fileBufferSize, progress, cancellationTokenSource.Token);
                     }
                     else
                     {
                         await FileProcessor.EncryptFileAsync(
-                            path, encryptionType, fileKey, replaceOriginal, fileBufferSize, progress, cancellationTokenSource.Token);
+                            row.Path, encryptionType, fileKey, replaceOriginal, fileBufferSize, progress, cancellationTokenSource.Token);
                     }
 
+                    row.Status = "Done";
                     processed++;
                 }
                 catch (OperationCanceledException)
@@ -351,8 +387,13 @@
                 }
                 catch (Exception exception)
                 {
+                    row.Status = "Failed";
                     failed++;
-                    firstError ??= $"{System.IO.Path.GetFileName(path)}: {exception.Message}";
+                    firstError ??= $"{row.Name}: {exception.Message}";
+                }
+                finally
+                {
+                    StateHasChanged();
                 }
             }
         }
@@ -492,6 +533,43 @@
     {
         statusMessage = message;
         statusIsError = isError;
+    }
+
+    private static string FormatSize(string path)
+    {
+        try
+        {
+            double size = new System.IO.FileInfo(path).Length;
+            int unit = 0;
+            string[] units = ["B", "KB", "MB", "GB", "TB"];
+
+            while (size >= 1024 && unit < units.Length - 1)
+            {
+                size /= 1024;
+                unit++;
+            }
+
+            return unit == 0 ? $"{size:0} B" : $"{size:0.##} {units[unit]}";
+        }
+        catch (Exception)
+        {
+            return "—";
+        }
+    }
+
+    private static string StatusClass(string status) => status switch
+    {
+        "Done" => "ok",
+        "Failed" => "error",
+        _ => "pending",
+    };
+
+    private sealed class FileRow(string path, string name, string size)
+    {
+        public string Path { get; } = path;
+        public string Name { get; } = name;
+        public string Size { get; } = size;
+        public string Status { get; set; } = "Pending";
     }
 
     private enum Mode
