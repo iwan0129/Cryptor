@@ -15,6 +15,18 @@ window.cryptorPreferences = {
 
 window.cryptorDropFiles = (() => {
     let resolveWaiter = null;
+    // Host replies can arrive before Blazor calls waitForPaths (several interop
+    // hops separate the drop event from the call), so buffer them instead of
+    // dropping them on the floor.
+    const receivedPaths = [];
+    const diagnostics = {
+        dropFired: false,
+        fileCount: 0,
+        posted: false,
+        postError: null,
+        hostReplies: 0,
+        hostPaths: 0
+    };
 
     document.addEventListener("dragover", event => {
         if (event.dataTransfer && [...event.dataTransfer.types].includes("Files")) {
@@ -24,6 +36,7 @@ window.cryptorDropFiles = (() => {
     });
 
     document.addEventListener("drop", event => {
+        diagnostics.dropFired = true;
         if (!event.dataTransfer || ![...event.dataTransfer.types].includes("Files")) {
             return;
         }
@@ -33,11 +46,14 @@ window.cryptorDropFiles = (() => {
         // The page never learns the absolute paths of dropped files; hand the
         // File objects to the WebView2 host, which resolves their paths natively.
         const bridge = window.chrome && window.chrome.webview;
-        const files = event.dataTransfer.files;
+        const files = [...event.dataTransfer.files];
+        diagnostics.fileCount = files.length;
         if (bridge && typeof bridge.postMessageWithAdditionalObjects === "function" && files.length > 0) {
             try {
                 bridge.postMessageWithAdditionalObjects("cryptor-file-drop", files);
+                diagnostics.posted = true;
             } catch (error) {
+                diagnostics.postError = String(error);
                 console.error("cryptor drop: postMessageWithAdditionalObjects failed", error);
             }
         }
@@ -46,25 +62,34 @@ window.cryptorDropFiles = (() => {
     if (window.chrome && window.chrome.webview) {
         window.chrome.webview.addEventListener("message", event => {
             if (event.data && event.data.type === "cryptor-file-drop" && Array.isArray(event.data.paths)) {
+                diagnostics.hostReplies++;
+                diagnostics.hostPaths += event.data.paths.length;
+                receivedPaths.push(...event.data.paths);
                 const resolve = resolveWaiter;
                 resolveWaiter = null;
                 if (resolve) {
-                    resolve(event.data.paths);
+                    resolve(receivedPaths.splice(0));
                 }
             }
         });
     }
 
     return {
-        // Resolves with the dropped file paths once the host replies.
+        // Resolves with the dropped file paths; buffered paths count too.
         waitForPaths: timeoutMs => new Promise(resolve => {
+            if (receivedPaths.length > 0) {
+                resolve(receivedPaths.splice(0));
+                return;
+            }
             resolveWaiter = resolve;
             setTimeout(() => {
                 if (resolveWaiter === resolve) {
                     resolveWaiter = null;
-                    resolve([]);
+                    resolve(receivedPaths.splice(0));
                 }
             }, timeoutMs);
-        })
+        }),
+        // Lets the page report which link of the drop round-trip failed.
+        getDiagnostics: () => ({ ...diagnostics, bufferedPaths: receivedPaths.length })
     };
 })();
