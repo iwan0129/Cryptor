@@ -333,19 +333,33 @@
 
         IReadOnlyList<string> files = FileDialogService.PickFiles("Select files to process", filter);
 
+        int addedCount = 0;
+
         foreach (string path in files)
         {
             FileRow? existing = selectedFiles.FirstOrDefault(row => row.Path == path);
             if (existing is not null)
             {
-                existing.Selected = true;
+                if (!existing.Selected)
+                {
+                    existing.Selected = true;
+                    addedCount++;
+                }
+
                 continue;
             }
 
             selectedFiles.Add(new FileRow(path, System.IO.Path.GetFileName(path), FormatSize(path)));
+            addedCount++;
         }
 
-        statusMessage = files.Count == 0 ? string.Empty : $"{files.Count} file(s) added.";
+        // When new files arrive, drop the selection from files that already finished.
+        foreach (FileRow row in selectedFiles.Where(row => row.Status == "Done"))
+        {
+            row.Selected = false;
+        }
+
+        statusMessage = addedCount == 0 ? string.Empty : $"{addedCount} file(s) added.";
         statusIsError = false;
     }
 
@@ -373,6 +387,7 @@
         }
 
         EncryptionType encryptionType = ParseFileAlgorithm();
+        string actionLabel = isDecrypt ? "Decrypting" : "Encrypting";
 
         isBusy = true;
         progressPercent = 0;
@@ -394,6 +409,8 @@
             foreach (FileRow row in queue.ToList())
             {
                 cancellationTokenSource.Token.ThrowIfCancellationRequested();
+                row.Status = "Pending";
+                SetStatus($"{actionLabel} 1 of {queue.Count} — {row.Name} ({progressPercent}%)…", isError: false);
                 StateHasChanged();
 
                 IProgress<double> progress = new Progress<double>(value =>
@@ -416,6 +433,7 @@
 
                     row.Status = "Done";
                     processed++;
+                    SetStatus($"{actionLabel} {processed + 1} of {queue.Count} — {row.Name} done ({progressPercent}%)…", isError: false);
                 }
                 catch (OperationCanceledException)
                 {
@@ -610,7 +628,6 @@
                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z" />
                 <circle cx="12" cy="12" r="3" />
-                <path d="M12 2.5v2" />
             </svg>
         }
     </text>;
