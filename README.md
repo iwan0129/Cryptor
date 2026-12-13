@@ -56,14 +56,15 @@
 ![product-screenshot]
 
 ### Built With
-C# 9.0<br>
-.NET Framework 4.7.2
+C# 13<br>
+.NET 10 (net10.0-windows10.0.17763.0)<br>
+WPF host with Blazor (WebView2) UI
 
 ## Getting Started
 
 ### Prerequisites
-* .NET 5
-* .NET Framework 4.7.2 or Higher
+* .NET 10 SDK
+* Windows 10 version 17763 or higher (WebView2 runtime)
 
 ### Installation
 
@@ -74,7 +75,38 @@ git clone https://github.com/iwan0129/Cryptor.git
 
 ## Usage
 
-Work In Progress.
+Cryptor offers two workflows in its two tabs:
+
+* **Files tab** — encrypt or decrypt whole files. Drag & drop files or use the
+  file picker; each file gets its own entry in the list with a per-file status
+  and progress bar. Supports the replace-on-conflict option.
+* **Data tab** — encrypt or decrypt plain text directly.
+
+### Supported algorithms
+
+| Algorithm | Type | Integrity | Notes |
+|---|---|---|---|
+| AES-GCM | AEAD (AES) | ✅ Poly1305 tag | Recommended. Continuous Span-based stream framing. |
+| ChaCha20-Poly1305 | AEAD (stream) | ✅ Poly1305 tag | High performance, Span-based stream framing. |
+| AES-CCM | AEAD (AES) | ✅ CBC-MAC tag | Span-based stream framing. |
+| ChaCha20 | Stream cipher | ❌ | RFC 8439 implementation; encryption only. |
+| AES-CBC | Block cipher | ❌ | Legacy compatibility. |
+| TripleDES | Block cipher | ❌ | Legacy compatibility. |
+| XOR | Obfuscation | ❌ | Data tab only. Not secure. |
+| SHA-256 | Hash | n/a | Data tab only. One-way digest. |
+
+Encrypted files store the algorithm identifier in their header; all current
+formats remain backward compatible.
+
+## Architecture notes
+
+* All encryption transforms operate on `ReadOnlySpan<byte>` / `Span<byte>`
+  over reusable buffers to avoid per-call allocations.
+* The AEAD ciphers share `AeadStreamTransform`, a stateful `ICryptoTransform`
+  framing `[nonce][tag][ciphertext]` records (64 KiB) so large files stream
+  without materializing them in memory.
+* `EncryptionType` numeric values are persisted in file headers and must never
+  be reordered.
 
 ## Roadmap
 
