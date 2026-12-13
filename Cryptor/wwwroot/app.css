@@ -186,6 +186,7 @@ h3 { margin-bottom: 5px; font-size: 15px; font-weight: 600; }
 .file-grid .file-name { overflow-wrap: anywhere; font-family: Consolas, "Cascadia Code", monospace; }
 .file-grid .file-size { color: #a8aab6; white-space: nowrap; }
 .file-grid-empty { margin: 0; padding: 26px 16px; color: #9294a1; font-size: 13px; text-align: center; }
+.file-grid-wrap.drag-over { border-color: #a77de0; outline: 2px dashed #a77de0; outline-offset: -4px; background: #17151f; }
 .status-badge { display: inline-block; padding: 3px 9px; border: 1px solid; border-radius: 999px; font-size: 11px; font-weight: 700; }
 .status-badge.pending { border-color: #383941; background: #222329; color: #a8aab6; }
 .status-badge.ok { border-color: #31533e; background: #1d3024; color: #76d598; }

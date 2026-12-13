@@ -1,4 +1,5 @@
 using Cryptor.Components;
+using Microsoft.AspNetCore.Components.WebView;
 using Microsoft.AspNetCore.Components.WebView.WindowsForms;
 using System.Drawing;
 using System.IO;
@@ -51,6 +52,10 @@ public partial class MainWindow : Window
                 "Cryptor",
                 "WebView2");
         };
+        blazorWebView.BlazorWebViewInitialized += (_, _) =>
+        {
+            blazorWebView.WebView.CoreWebView2.WebMessageReceived += OnWebMessageReceived;
+        };
         blazorWebView.RootComponents.Add(new RootComponent("#app", typeof(Home), null));
         webViewHost.Child = blazorWebView;
     }
@@ -81,6 +86,32 @@ public partial class MainWindow : Window
 
     internal void RestoreFromExternalActivation() =>
         RestoreFromTray();
+
+    private void OnWebMessageReceived(object? sender, Microsoft.Web.WebView2.Core.CoreWebView2WebMessageReceivedEventArgs args)
+    {
+        // The page posts dropped File objects via postMessageWithAdditionalObjects;
+        // WebView2 exposes their absolute paths only to this host handler.
+        if (sender is not Microsoft.Web.WebView2.WinForms.WebView2 host ||
+            args.TryGetWebMessageAsString() != "cryptor-file-drop")
+        {
+            return;
+        }
+
+        var paths = new List<string>();
+        foreach (object? obj in args.AdditionalObjects)
+        {
+            if (obj is Microsoft.Web.WebView2.Core.CoreWebView2File file && !string.IsNullOrEmpty(file.Path))
+            {
+                paths.Add(file.Path);
+            }
+        }
+
+        if (paths.Count > 0)
+        {
+            string json = System.Text.Json.JsonSerializer.Serialize(paths);
+            host.CoreWebView2.PostWebMessageAsJson($"{{\"type\":\"cryptor-file-drop\",\"paths\":{json}}}");
+        }
+    }
 
     private void ToggleMaximizeWindow_Click(object sender, RoutedEventArgs e) =>
         WindowState = WindowState == WindowState.Maximized

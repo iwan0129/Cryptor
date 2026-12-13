@@ -176,10 +176,11 @@
 
             @if (isFileMode)
             {
-                <div class="file-grid-wrap">
+                <div class="file-grid-wrap @(isDraggingFiles ? "drag-over" : null)"
+                     @ondrop="HandleFileDrop" @ondragenter="HandleFileDragEnter" @ondragleave="HandleFileDragLeave">
                     @if (selectedFiles.Count == 0)
                     {
-                        <p class="file-grid-empty">No files selected yet — use "Add files" to build the grid.</p>
+                        <p class="file-grid-empty">No files selected yet — use "Add files" or drag &amp; drop files here.</p>
                     }
                     else
                     {
@@ -262,6 +263,8 @@
     private bool replaceOriginal;
     private List<FileRow> selectedFiles = [];
     private CancellationTokenSource? cancellationTokenSource;
+    private int fileDragDepth;
+    private bool isDraggingFiles;
 
     // Data mode state
     private string dataAlgorithm = "AESGCM";
@@ -332,11 +335,72 @@
     {
         string filter = "All files|*.*|Encrypted files|*.encrypted;*.cryptor-tmp";
 
-        IReadOnlyList<string> files = FileDialogService.PickFiles("Select files to process", filter);
+        AddFiles(FileDialogService.PickFiles("Select files to process", filter));
+    }
 
+    private void HandleFileDragEnter()
+    {
+        fileDragDepth++;
+        isDraggingFiles = true;
+        StateHasChanged();
+    }
+
+    private void HandleFileDragLeave()
+    {
+        if (fileDragDepth > 0)
+        {
+            fileDragDepth--;
+        }
+
+        isDraggingFiles = fileDragDepth > 0;
+        StateHasChanged();
+    }
+
+    private async Task HandleFileDrop()
+    {
+        fileDragDepth = 0;
+        isDraggingFiles = false;
+        StateHasChanged();
+
+        if (!isFileMode)
+        {
+            return;
+        }
+
+        try
+        {
+            // The dropped paths travel JS -> WebView2 host -> JS, so poll briefly.
+            string[]? paths = null;
+            for (int attempt = 0; attempt < 20; attempt++)
+            {
+                await Task.Delay(50);
+                paths = await JS.InvokeAsync<string[]>("cryptorDropFiles.take");
+                if (paths is { Length: > 0 })
+                {
+                    break;
+                }
+            }
+
+            if (paths is { Length: > 0 })
+            {
+                AddFiles(paths);
+            }
+            else
+            {
+                SetStatus("No files were dropped.", isError: true);
+            }
+        }
+        catch (JSException)
+        {
+            // Ignore interop hiccups; the Add files button still works.
+        }
+    }
+
+    private void AddFiles(IReadOnlyList<string> paths)
+    {
         int addedCount = 0;
 
-        foreach (string path in files)
+        foreach (string path in paths)
         {
             FileRow? existing = selectedFiles.FirstOrDefault(row => row.Path == path);
             if (existing is not null)
