@@ -14,7 +14,9 @@ window.cryptorPreferences = {
 };
 
 window.cryptorDropFiles = (() => {
-    let resolveWaiter = null;
+    // Keep every pending waitForPaths promise so overlapping drops all resolve
+    // on the next host reply instead of replacing each other.
+    const waiters = [];
     // Host replies can arrive before Blazor calls waitForPaths (several interop
     // hops separate the drop event from the call), so buffer them instead of
     // dropping them on the floor.
@@ -65,10 +67,10 @@ window.cryptorDropFiles = (() => {
                 diagnostics.hostReplies++;
                 diagnostics.hostPaths += event.data.paths.length;
                 receivedPaths.push(...event.data.paths);
-                const resolve = resolveWaiter;
-                resolveWaiter = null;
-                if (resolve) {
-                    resolve(receivedPaths.splice(0));
+                if (waiters.length > 0) {
+                    const paths = receivedPaths.splice(0);
+                    const pending = waiters.splice(0);
+                    pending.forEach(resolve => resolve(paths));
                 }
             }
         });
@@ -81,12 +83,15 @@ window.cryptorDropFiles = (() => {
                 resolve(receivedPaths.splice(0));
                 return;
             }
-            resolveWaiter = resolve;
+            waiters.push(resolve);
             setTimeout(() => {
-                if (resolveWaiter === resolve) {
-                    resolveWaiter = null;
-                    resolve(receivedPaths.splice(0));
+                // Settle this promise independently: a later overlapping drop may
+                // have taken the waiter slot, but this caller must not hang.
+                const index = waiters.indexOf(resolve);
+                if (index >= 0) {
+                    waiters.splice(index, 1);
                 }
+                resolve(receivedPaths.splice(0));
             }, timeoutMs);
         }),
         // Lets the page report which link of the drop round-trip failed.

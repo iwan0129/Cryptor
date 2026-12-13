@@ -80,7 +80,7 @@ call beyond what the algorithm itself needs.
 | `AESGCM` | AES-GCM (AEAD) | `CreateTransform` → `AeadStreamTransform` | Recommended; refactored to share the AEAD framing. |
 | `ChaCha20Poly1305` | AEAD | `CreateTransform` → `AeadStreamTransform` | BCL `ChaCha20Poly1305`. |
 | `AesCcm` | AEAD | `CreateTransform` → `AeadStreamTransform` | BCL `AesCcm`; nonce/tag sizes constrained by CCM. |
-| `ChaCha20` | Stream cipher | Per-chunk `Apply`/`Remove` | Hand-written RFC 8439 core (no BCL class exists); XOR keystream, random 12-byte nonce prefix. |
+| `ChaCha20` | Stream cipher | `CreateTransform` → `ChaCha20StreamTransform` (files); per-chunk `Apply`/`Remove` (data tab) | Hand-written RFC 8439 core (no BCL class exists); continuous keystream with a one-time `[salt][nonce]` header. |
 | `AES` (AES-CBC) | Block cipher | Per-chunk | Legacy; PBKDF2-derived key. |
 | `TripleDES` | Block cipher | Per-chunk | Legacy. |
 | `XOR` | Obfuscation | Per-chunk | Data tab only; not secure. |
@@ -103,8 +103,10 @@ Encrypted file layout (AEAD algorithms):
 ```
 
 - `DefaultRecordSize = 65_536` bytes of plaintext per record.
-- Every record is sealed independently with a fresh random nonce, so records
-  cannot be reordered, duplicated, or truncated without detection.
+- Each record's nonce is `[streamId][index]`: a random per-stream identifier
+  followed by a 4-byte big-endian record counter whose high bit is the end
+  marker on the final record. Records therefore cannot be reordered,
+  duplicated, truncated, or spliced from another stream without detection.
 - Writes of any size (including ragged writes through `CryptoStream`) are
   buffered until a full record can be sealed; reads re-split on record
   boundaries.
@@ -122,14 +124,19 @@ cipher is implemented from RFC 8439:
 - `Apply` writes `[nonce (12 bytes)][ciphertext]` with a random nonce per call.
 - Verified against the official RFC 8439 §2.3.2 and §2.4.2 test vectors.
   Watch out: the quarter round rotates `d` and `b`, never `a`.
-- **Known limitation:** `FileProcessor` reads ciphertext in fixed-size chunks
-  and feeds each chunk to `Apply`/`Remove` independently. Because every chunk
-  carries its own 12-byte nonce, chunks are only decryptable when the plaintext
-  chunk boundaries divide evenly (the nonce offsets every following chunk).
-  Whole-file ChaCha20 therefore requires `file size % (buffer size - 12) == 0`
-  to round-trip; single-shot Data-tab use and small files are unaffected.
-  The proper fix is a continuous-stream transform (or nonce-per-offset
-  keystream mode) in `ChaCha20` — tracked as follow-up work.
+- The keystream is a continuous 64-byte-block stream; `ChaCha20Keystream`
+  regenerates the current block on demand so `Process` may be called with any
+  buffer size, including calls that start mid-block.
+- Whole files use `ChaCha20StreamTransform`: a single `[salt (16)][nonce (12)]`
+  header followed by the continuous keystream. Data-tab single-buffer use
+  keeps the per-call `[salt][nonce][ciphertext]` format.
+
+### 3.5 Key derivation (`Encryption/PasswordDerivation.cs`)
+
+Password-based algorithms (AES-GCM, ChaCha20-Poly1305, AES-CCM, ChaCha20)
+derive a 256-bit key with PBKDF2-SHA256 (100,000 iterations) from the user
+password plus a random 16-byte salt. The salt is stored in front of the
+payload so decryption can re-derive the same key.
 
 ---
 

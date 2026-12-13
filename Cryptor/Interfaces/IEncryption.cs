@@ -36,10 +36,10 @@ internal interface IEncryption : IDisposable
     EncryptionType GetType();
 
     /// <summary>
-    /// Creates a stateful, continuous-stream transform for the underlying block
-    /// cipher so large files can be processed as one uninterrupted stream
+    /// Creates a stateful, continuous-stream transform for the underlying cipher
+    /// so large files can be processed as one uninterrupted stream
     /// (matching the legacy <c>CryptoStream</c> layout). Returns <c>null</c>
-    /// for algorithms that are stateless per call (XOR, SHA-256, AES-GCM framing).
+    /// for algorithms that are stateless per call (XOR, SHA-256, AES-CBC, TripleDES).
     /// </summary>
     ICryptoTransform? CreateTransform(bool forEncryption);
 }

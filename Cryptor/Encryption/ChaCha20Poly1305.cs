@@ -1,7 +1,6 @@
 using Cryptor.Interfaces;
 using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
-using System.Text;
 
 namespace Cryptor.Encryption;
 
@@ -16,8 +15,9 @@ namespace Cryptor.Encryption;
 /// </para>
 /// <para>
 /// <b>Buffer Format:</b><br/>
-/// Encrypted data uses the format <c>[nonce][tag][ciphertext]</c>, where:
+/// Encrypted data uses the format <c>[salt][nonce][tag][ciphertext]</c>, where:
 /// <list type="bullet">
+/// <item><b>salt</b>: Random 16-byte PBKDF2 salt, required for key derivation.</item>
 /// <item><b>nonce</b>: Randomly generated per operation (12 bytes), required for decryption.</item>
 /// <item><b>tag</b>: Poly1305 authentication tag for integrity verification (16 bytes).</item>
 /// <item><b>ciphertext</b>: The encrypted payload.</item>
@@ -25,8 +25,10 @@ namespace Cryptor.Encryption;
 /// </para>
 /// <para>
 /// <b>Key Management:</b><br/>
-/// The supplied high-entropy key is expanded to 256-bit key material using HKDF-SHA256.
-/// Changing the key via <see cref="ChangeKey(string)"/> clears the previous key material before replacing it.
+/// The supplied password is expanded to 256-bit key material using PBKDF2-SHA256
+/// (see <see cref="PasswordDerivation"/>) with a random per-operation salt stored
+/// in front of the payload. Changing the key via <see cref="ChangeKey(string)"/>
+/// replaces the stored password.
 /// </para>
 /// <para>
 /// <b>Exceptions:</b>
@@ -41,9 +43,7 @@ internal sealed class ChaCha20Poly1305 : IEncryption
 {
     private const int NonceSize = 12;   // RFC 8439 fixed nonce size
     private const int TagSize = 16;     // RFC 8439 fixed Poly1305 tag size
-    private const int KeySize = 32;     // 256-bit key material
-
-    private byte[] keyBytes = [];
+    private const int SaltSize = PasswordDerivation.SaltSize;
 
     private string key = string.Empty;
 
@@ -56,28 +56,33 @@ internal sealed class ChaCha20Poly1305 : IEncryption
 
     /// <summary>
     /// Encrypts the specified data buffer using ChaCha20-Poly1305 authenticated encryption and writes
-    /// the result directly into the provided destination buffer in the format <c>[nonce][tag][ciphertext]</c>.
+    /// the result directly into the provided destination buffer in the format <c>[salt][nonce][tag][ciphertext]</c>.
     /// </summary>
     /// <param name="source">The plaintext data.</param>
     /// <param name="destination">
-    /// The destination buffer; must hold at least <c>source.Length + NonceSize + TagSize</c> bytes.
+    /// The destination buffer; must hold at least <c>source.Length + SaltSize + NonceSize + TagSize</c> bytes.
     /// </param>
     /// <returns>The number of bytes written to <paramref name="destination"/>.</returns>
     /// <remarks>
-    /// A fresh random nonce is generated for every call, so identical plaintexts produce different ciphertexts.
+    /// A fresh random salt and nonce are generated for every call, so identical plaintexts
+    /// produce different ciphertexts.
     /// </remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public int Apply(ReadOnlySpan<byte> source, Span<byte> destination)
     {
-        int encryptedSize = source.Length + NonceSize + TagSize;
+        int encryptedSize = source.Length + SaltSize + NonceSize + TagSize;
 
         ArgumentOutOfRangeException.ThrowIfLessThan(destination.Length, encryptedSize, nameof(destination));
 
-        Span<byte> nonce = destination[..NonceSize];
-        Span<byte> tag = destination[NonceSize..(NonceSize + TagSize)];
-        Span<byte> ciphertext = destination[(NonceSize + TagSize)..encryptedSize];
+        Span<byte> salt = destination[..SaltSize];
+        Span<byte> nonce = destination[SaltSize..(SaltSize + NonceSize)];
+        Span<byte> tag = destination[(SaltSize + NonceSize)..(SaltSize + NonceSize + TagSize)];
+        Span<byte> ciphertext = destination[(SaltSize + NonceSize + TagSize)..encryptedSize];
 
+        RandomNumberGenerator.Fill(salt);
         RandomNumberGenerator.Fill(nonce);
+
+        byte[] keyBytes = PasswordDerivation.DeriveKey(key, salt);
 
         using var chacha20Poly1305 = new System.Security.Cryptography.ChaCha20Poly1305(keyBytes);
 
@@ -89,22 +94,25 @@ internal sealed class ChaCha20Poly1305 : IEncryption
     /// <summary>
     /// Decrypts the specified encrypted data buffer using ChaCha20-Poly1305 authenticated decryption.
     /// </summary>
-    /// <param name="source">The encrypted data in the format <c>[nonce][tag][ciphertext]</c>.</param>
+    /// <param name="source">The encrypted data in the format <c>[salt][nonce][tag][ciphertext]</c>.</param>
     /// <param name="destination">The output buffer; must fit the decrypted plaintext.</param>
     /// <returns>The number of bytes written to <paramref name="destination"/>.</returns>
     /// <exception cref="CryptographicException">Thrown if authentication fails or the input is malformed.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public int Remove(ReadOnlySpan<byte> source, Span<byte> destination)
     {
-        ArgumentOutOfRangeException.ThrowIfLessThan(source.Length, NonceSize + TagSize, nameof(source));
+        ArgumentOutOfRangeException.ThrowIfLessThan(source.Length, SaltSize + NonceSize + TagSize, nameof(source));
 
-        int plaintextLength = source.Length - NonceSize - TagSize;
+        int plaintextLength = source.Length - SaltSize - NonceSize - TagSize;
 
         ArgumentOutOfRangeException.ThrowIfLessThan(destination.Length, plaintextLength, nameof(destination));
 
-        ReadOnlySpan<byte> nonce = source[..NonceSize];
-        ReadOnlySpan<byte> tag = source[NonceSize..(NonceSize + TagSize)];
-        ReadOnlySpan<byte> ciphertext = source[(NonceSize + TagSize)..];
+        ReadOnlySpan<byte> salt = source[..SaltSize];
+        ReadOnlySpan<byte> nonce = source[SaltSize..(SaltSize + NonceSize)];
+        ReadOnlySpan<byte> tag = source[(SaltSize + NonceSize)..(SaltSize + NonceSize + TagSize)];
+        ReadOnlySpan<byte> ciphertext = source[(SaltSize + NonceSize + TagSize)..];
+
+        byte[] keyBytes = PasswordDerivation.DeriveKey(key, salt);
 
         using var chacha20Poly1305 = new System.Security.Cryptography.ChaCha20Poly1305(keyBytes);
 
@@ -114,50 +122,49 @@ internal sealed class ChaCha20Poly1305 : IEncryption
     }
 
     /// <summary>
-    /// Changes the encryption key used by this provider, clearing the previous key material first.
+    /// Changes the encryption password used by this provider.
     /// </summary>
     /// <remarks>
-    /// The supplied high-entropy key is expanded to 256-bit AES key material using HKDF-SHA256.
+    /// The password is not expanded until used; each operation derives 256-bit key
+    /// material with PBKDF2-SHA256 (see <see cref="PasswordDerivation"/>) and a fresh
+    /// random salt stored in front of the payload.
     /// </remarks>
     public void ChangeKey(string key)
     {
         ArgumentException.ThrowIfNullOrEmpty(key);
 
-        CryptographicOperations.ZeroMemory(keyBytes);
-        keyBytes = [];
-
         this.key = key;
-        keyBytes = HKDF.DeriveKey(
-            HashAlgorithmName.SHA256,
-            Encoding.UTF8.GetBytes(key),
-            KeySize);
     }
 
     public string GetKey() => key;
 
     public new EncryptionType GetType() => EncryptionType.ChaCha20Poly1305;
 
-    public ICryptoTransform CreateTransform(bool forEncryption)
-    {
-        System.Security.Cryptography.ChaCha20Poly1305 chacha20Poly1305 = new(keyBytes);
-
-        return new AeadStreamTransform(
-            NonceSize,
-            TagSize,
+    public ICryptoTransform CreateTransform(bool forEncryption) =>
+        new SaltedStreamTransform(
+            key,
             forEncryption,
-            forEncryption
-                ? (nonce, plaintext, ciphertext, tag) => chacha20Poly1305.Encrypt(nonce, plaintext, ciphertext, tag)
-                : (nonce, ciphertext, plaintext, tag) => chacha20Poly1305.Decrypt(nonce, ciphertext, tag, plaintext),
-            chacha20Poly1305);
-    }
+            static (derivedKey, encrypting) =>
+            {
+                System.Security.Cryptography.ChaCha20Poly1305 chacha20Poly1305 = new(derivedKey);
+
+                ICryptoTransform inner = new AeadStreamTransform(
+                    ChaCha20Poly1305.NonceSize,
+                    ChaCha20Poly1305.TagSize,
+                    encrypting,
+                    encrypting
+                        ? (nonce, plaintext, ciphertext, tag) => chacha20Poly1305.Encrypt(nonce, plaintext, ciphertext, tag)
+                        : (nonce, ciphertext, plaintext, tag) => chacha20Poly1305.Decrypt(nonce, ciphertext, tag, plaintext),
+                    chacha20Poly1305);
+
+                return (inner, chacha20Poly1305);
+            });
 
     public void Dispose()
     {
         if (!disposed)
         {
             disposed = true;
-            CryptographicOperations.ZeroMemory(keyBytes);
-            keyBytes = [];
             key = string.Empty;
         }
     }

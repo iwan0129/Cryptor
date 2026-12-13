@@ -117,6 +117,7 @@ public sealed class FileProcessorTests
     [DataRow(EncryptionType.AESGCM)]
     [DataRow(EncryptionType.ChaCha20Poly1305)]
     [DataRow(EncryptionType.AesCcm)]
+    [DataRow(EncryptionType.ChaCha20)]
     [DataRow(EncryptionType.XOR)]
     public async Task EncryptDecryptFile_RoundtripsContent(EncryptionType encryptionType)
     {

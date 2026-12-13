@@ -30,7 +30,6 @@ internal sealed class FileProcessor
 
     private const string EncryptionSuffix = ".encrypted";
     private const string DecryptionSuffix = ".decrypted";
-    private const string ReplaceSuffix = ".cryptor-tmp";
 
     public async Task EncryptFileAsync(
         string sourcePath,
@@ -45,14 +44,15 @@ internal sealed class FileProcessor
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(bufferSize);
 
         using IEncryption encryption = EncryptionFactory.Create(encryptionType, key);
-        string destinationPath = GetDestinationPath(sourcePath, replaceOriginal, EncryptionSuffix);
+        string outputPath = replaceOriginal ? sourcePath : sourcePath + EncryptionSuffix;
+        string temporaryPath = CreateTemporaryPath(sourcePath);
         byte[] header = BuildHeader(encryptionType);
 
         try
         {
             await using (var source = OpenSource(sourcePath, bufferSize))
             {
-                await using (var destination = OpenDestination(destinationPath))
+                await using (var destination = OpenDestination(temporaryPath))
                 {
                     await destination.WriteAsync(header, cancellationToken);
 
@@ -61,16 +61,15 @@ internal sealed class FileProcessor
                         chunkSize: bufferSize, progress, source.Length, cancellationToken);
                 }
             }
+
+            // Commit the finished output only after transformation and authentication succeeded.
+            File.Move(temporaryPath, outputPath, overwrite: true);
         }
         catch
         {
-            TryDelete(destinationPath);
+            // Clean up only the operation-owned temporary file; any existing output stays untouched.
+            TryDelete(temporaryPath);
             throw;
-        }
-
-        if (replaceOriginal)
-        {
-            File.Move(destinationPath, sourcePath, overwrite: true);
         }
     }
 
@@ -87,7 +86,8 @@ internal sealed class FileProcessor
 
         EncryptionType encryptionType = await ReadHeaderTypeAsync(sourcePath, cancellationToken);
         using IEncryption encryption = EncryptionFactory.Create(encryptionType, key);
-        string destinationPath = GetDestinationPath(sourcePath, replaceOriginal, DecryptionSuffix);
+        string outputPath = replaceOriginal ? sourcePath : sourcePath + DecryptionSuffix;
+        string temporaryPath = CreateTemporaryPath(sourcePath);
 
         long contentOffset = await GetContentOffsetAsync(sourcePath, cancellationToken);
 
@@ -95,7 +95,7 @@ internal sealed class FileProcessor
         {
             await using (var source = OpenSource(sourcePath, bufferSize))
             {
-                await using (var destination = OpenDestination(destinationPath))
+                await using (var destination = OpenDestination(temporaryPath))
                 {
                     source.Seek(contentOffset, SeekOrigin.Begin);
 
@@ -104,16 +104,15 @@ internal sealed class FileProcessor
                         chunkSize: bufferSize, progress, Math.Max(source.Length - contentOffset, 1), cancellationToken);
                 }
             }
+
+            // Commit the finished output only after transformation and authentication succeeded.
+            File.Move(temporaryPath, outputPath, overwrite: true);
         }
         catch
         {
-            TryDelete(destinationPath);
+            // Clean up only the operation-owned temporary file; any existing output stays untouched.
+            TryDelete(temporaryPath);
             throw;
-        }
-
-        if (replaceOriginal)
-        {
-            File.Move(destinationPath, sourcePath, overwrite: true);
         }
     }
 
@@ -207,17 +206,12 @@ internal sealed class FileProcessor
     private static FileStream OpenDestination(string path) =>
         new(path, FileMode.Create, FileAccess.Write, FileShare.None, 4096, useAsync: true);
 
-    private static string GetDestinationPath(string sourcePath, bool replaceOriginal, string suffix)
-    {
-        if (replaceOriginal)
-        {
-            return sourcePath + ReplaceSuffix;
-        }
-
-        // Legacy layout: the suffix is appended to the full source path
-        // (e.g. "payload.bin.encrypted" -> "payload.bin.encrypted.decrypted").
-        return sourcePath + suffix;
-    }
+    /// <summary>
+    /// Creates an operation-owned temporary path next to <paramref name="sourcePath"/>.
+    /// The GUID suffix keeps concurrent operations on the same source from colliding.
+    /// </summary>
+    private static string CreateTemporaryPath(string sourcePath) =>
+        sourcePath + "." + Guid.NewGuid().ToString("N") + ".tmp";
 
     /// <summary>
     /// Streams <paramref name="source"/> through the selected transform into
@@ -240,6 +234,10 @@ internal sealed class FileProcessor
 
         if (transform is not null)
         {
+            // CryptoStream does not dispose the transform it is given, so own it here.
+            // Declared before the CryptoStream so disposal order is stream first, then transform.
+            using ICryptoTransform ownedTransform = transform;
+
             // Continuous-stream path: one CryptoStream keeps CBC/GCM framing intact
             // across chunk boundaries, matching the legacy single-stream layout.
             await using var cryptoStream = encrypting

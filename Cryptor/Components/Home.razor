@@ -1,4 +1,5 @@
 @page "/"
+@using System.Text.Json
 @inject IJSRuntime JS
 @inject FileProcessor FileProcessor
 @inject FileDialogService FileDialogService
@@ -74,11 +75,11 @@
 
                 <div class="mode-switch" role="tablist" aria-label="Direction">
                     <button class="@(isDecrypt ? "mode-button" : "mode-button selected")"
-                            role="tab" aria-selected="@isDecrypt" @onclick="() => SetFileDirection(false)">
+                            role="tab" aria-selected="@(!isDecrypt)" @onclick="() => SetFileDirection(false)">
                         Encrypt
                     </button>
                     <button class="@(isDecrypt ? "mode-button selected" : "mode-button")"
-                            role="tab" aria-selected="@(!isDecrypt)" @onclick="() => SetFileDirection(true)">
+                            role="tab" aria-selected="@isDecrypt" @onclick="() => SetFileDirection(true)">
                         Decrypt
                     </button>
                 </div>
@@ -402,11 +403,12 @@
                 await JS.InvokeAsync<Dictionary<string, object?>>("cryptorDropFiles.getDiagnostics");
             if (diag is not null)
             {
-                bool dropFired = diag.TryGetValue("dropFired", out object? fired) && fired is true;
-                bool posted = diag.TryGetValue("posted", out object? postedObj) && postedObj is true;
-                string? postError = diag.TryGetValue("postError", out object? errObj) ? errObj as string : null;
-                double hostReplies = diag.TryGetValue("hostReplies", out object? replies) && replies is double r ? r : 0;
-                double hostPaths = diag.TryGetValue("hostPaths", out object? pathsObj) && pathsObj is double p ? p : 0;
+                // JS interop deserializes values as JsonElement, so read them explicitly.
+                bool dropFired = AsBoolValue(diag, "dropFired");
+                bool posted = AsBoolValue(diag, "posted");
+                string? postError = AsStringValue(diag, "postError");
+                double hostReplies = AsNumberValue(diag, "hostReplies");
+                double hostPaths = AsNumberValue(diag, "hostPaths");
 
                 if (!dropFired)
                 {
@@ -440,6 +442,19 @@
 
         return "No files were dropped.";
     }
+
+    private static bool AsBoolValue(Dictionary<string, object?> diag, string key) =>
+        diag.TryGetValue(key, out object? value) && value is JsonElement { ValueKind: JsonValueKind.True };
+
+    private static string? AsStringValue(Dictionary<string, object?> diag, string key) =>
+        diag.TryGetValue(key, out object? value) && value is JsonElement { ValueKind: JsonValueKind.String } element
+            ? element.GetString()
+            : null;
+
+    private static double AsNumberValue(Dictionary<string, object?> diag, string key) =>
+        diag.TryGetValue(key, out object? value) && value is JsonElement { ValueKind: JsonValueKind.Number } element
+            ? element.GetDouble()
+            : 0;
 
     private void AddFiles(IReadOnlyList<string> paths)
     {
@@ -499,6 +514,13 @@
         EncryptionType encryptionType = ParseFileAlgorithm();
         string actionLabel = isDecrypt ? "Decrypting" : "Encrypting";
 
+        // Snapshot the mutable settings so control edits during awaited operations
+        // cannot change the direction, key or output behaviour of later files.
+        bool snapshotIsDecrypt = isDecrypt;
+        string snapshotFileKey = fileKey;
+        bool snapshotReplaceOriginal = replaceOriginal;
+        int snapshotBufferSize = fileBufferSize;
+
         isBusy = true;
         progressPercent = 0;
         statusMessage = string.Empty;
@@ -536,15 +558,15 @@
 
                 try
                 {
-                    if (isDecrypt)
+                    if (snapshotIsDecrypt)
                     {
                         await FileProcessor.DecryptFileAsync(
-                            row.Path, fileKey, replaceOriginal, fileBufferSize, progress, cancellationTokenSource.Token);
+                            row.Path, snapshotFileKey, snapshotReplaceOriginal, snapshotBufferSize, progress, cancellationTokenSource.Token);
                     }
                     else
                     {
                         await FileProcessor.EncryptFileAsync(
-                            row.Path, encryptionType, fileKey, replaceOriginal, fileBufferSize, progress, cancellationTokenSource.Token);
+                            row.Path, encryptionType, snapshotFileKey, snapshotReplaceOriginal, snapshotBufferSize, progress, cancellationTokenSource.Token);
                     }
 
                     row.Status = "Done";
@@ -572,6 +594,8 @@
         catch (OperationCanceledException)
         {
             SetStatus("Processing cancelled.", isError: true);
+            // The finally block still runs; do not fall through to the summary.
+            return;
         }
         finally
         {
