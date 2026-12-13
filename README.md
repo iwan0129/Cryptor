@@ -49,11 +49,13 @@
 * [Contact](#contact)
 * [Acknowledgements](#acknowledgements)
 
+## App preview
+
+![Cryptor showing the Files tab with encryption settings and the selected-files list](Images/Screenshot.png)
+
 ## About The Project
 
 <!-- [![Product Name Screen Shot][product-screenshot]](https://example.com) -->
-
-![product-screenshot]
 
 ### Built With
 C# 13<br>
