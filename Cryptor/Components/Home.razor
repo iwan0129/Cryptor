@@ -55,19 +55,16 @@
                     </button>
                 </div>
 
-                <div class="field-row">
-                    <div>
-                        <label class="field-label" for="buffer-size">Buffer size (bytes)</label>
-                        <input id="buffer-size" class="number-input" type="number" min="512" step="512"
-                               @bind="fileBufferSize" @bind:event="oninput" />
-                    </div>
-                    <div>
-                        <label class="toggle-option">
-                            <input type="checkbox" @bind="replaceOriginal" />
-                            <span><strong>Replace original</strong><small>Overwrite source files instead of writing new ones</small></span>
-                        </label>
-                    </div>
+                <div class="field">
+                    <label class="field-label" for="buffer-size">Buffer size (bytes)</label>
+                    <input id="buffer-size" class="number-input" type="number" min="512" step="512"
+                           @bind="fileBufferSize" @bind:event="oninput" />
                 </div>
+
+                <label class="toggle-option option-card">
+                    <input type="checkbox" @bind="replaceOriginal" />
+                    <span><strong>Replace original</strong><small>Overwrite source files instead of writing new ones</small></span>
+                </label>
 
                 <div class="divider"></div>
 

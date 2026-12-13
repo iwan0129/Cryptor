@@ -97,6 +97,7 @@ h3 { margin-bottom: 5px; font-size: 15px; font-weight: 600; }
 .length-slider { width: 100%; min-width: 0; accent-color: #a77de0; }
 .length-number { flex: 0 0 112px; }
 .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.field { display: block; margin-top: 18px; }
 .helper-text { margin: 10px 0 0; }
 .helper-text code { color: #c5a5ff; font-family: Consolas, monospace; }
 .divider { height: 1px; margin: 22px 0; background: #2b2c33; }
@@ -130,6 +131,9 @@ h3 { margin-bottom: 5px; font-size: 15px; font-weight: 600; }
 .generation-options[open] summary { margin-bottom: 3px; }
 .generation-options[open] summary::before { transform: rotate(90deg); }
 .toggle-option { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
+.toggle-option.option-card { margin-top: 14px; padding: 12px 14px; border: 1px solid #2c2d33; border-radius: 10px; background: #111216; transition: border-color .12s ease; }
+.toggle-option.option-card:hover { border-color: #383941; }
+.toggle-option.option-card:has(input:checked) { border-color: #a77de0; }
 .toggle-option input { width: 15px; height: 15px; margin: 2px 0 0; accent-color: #a77de0; }
 .toggle-option strong, .toggle-option small { display: block; }
 .toggle-option strong { color: #d7d8de; font-size: 13px; font-weight: 600; }
