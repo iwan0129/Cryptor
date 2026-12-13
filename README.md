@@ -1,13 +1,13 @@
 # Cryptor
 
 <p align="center">
-  <a href="https://github.com/iwan0129/Cryptor/actions/workflows/ci.yml">
-    <img src="https://github.com/iwan0129/Cryptor/actions/workflows/ci.yml/badge.svg" alt="CI">
-  </a>
+  <img src="Cryptor/Resources/Cryptor.png" alt="Cryptor logo" width="144">
 </p>
 
 <p align="center">
-  <img src="Cryptor/Resources/Cryptor.png" alt="Cryptor logo" width="144">
+  <a href="https://github.com/iwan0129/Cryptor/actions/workflows/ci.yml">
+    <img src="https://github.com/iwan0129/Cryptor/actions/workflows/ci.yml/badge.svg" alt="CI">
+  </a>
 </p>
 
 <p align="center">
