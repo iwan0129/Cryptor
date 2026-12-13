@@ -137,8 +137,19 @@ internal sealed class AESGCM : IEncryption
 
     public new EncryptionType GetType() => EncryptionType.AESGCM;
 
-    public ICryptoTransform? CreateTransform(bool forEncryption) =>
-        new GcmStreamTransform(keyBytes, forEncryption);
+    public ICryptoTransform CreateTransform(bool forEncryption)
+    {
+        AesGcm aesGcm = new(keyBytes, TagSize);
+
+        return new AeadStreamTransform(
+            NonceSize,
+            TagSize,
+            forEncryption,
+            forEncryption
+                ? (nonce, plaintext, ciphertext, tag) => aesGcm.Encrypt(nonce, plaintext, ciphertext, tag)
+                : (nonce, ciphertext, plaintext, tag) => aesGcm.Decrypt(nonce, ciphertext, tag, plaintext),
+            aesGcm);
+    }
 
     public void Dispose()
     {
@@ -152,193 +163,4 @@ internal sealed class AESGCM : IEncryption
     }
 
     public override string ToString() => $"Encryption:{(int)GetType()},EncryptionKey:{key}";
-
-    /// <summary>
-    /// A streaming AES-GCM transform that frames the byte stream into fixed-size
-    /// authenticated records (<c>[nonce][tag][ciphertext]</c>), so a
-    /// <see cref="CryptoStream"/> can process arbitrary read/write sizes while
-    /// keeping the record boundaries intact.
-    /// </summary>
-    private sealed class GcmStreamTransform : ICryptoTransform
-    {
-        private const int RecordSize = 65_536;   // plaintext bytes per authenticated record
-
-        private readonly AesGcm _aesGcm;
-        private readonly bool _forEncryption;
-
-        private byte[] _pending = [];
-        private int _pendingLength;
-        private bool _finalized;
-
-        public GcmStreamTransform(byte[] key, bool forEncryption)
-        {
-            _aesGcm = new AesGcm(key, TagSize);
-            _forEncryption = forEncryption;
-        }
-
-        public bool CanTransformMultipleBlocks => true;
-
-        public bool CanReuseTransform => false;
-
-        // CryptoStream sizes its internal buffers from these properties, so the
-        // framing overhead ([nonce][tag] = 28 bytes per record) must be visible
-        // in the output block size; otherwise expanded records would overflow.
-        public int InputBlockSize => RecordSize;
-
-        public int OutputBlockSize => _forEncryption ? RecordSize + NonceSize + TagSize : RecordSize;
-
-        public int TransformBlock(byte[] inputBuffer, int inputOffset, int inputCount, byte[] outputBuffer, int outputOffset)
-        {
-            if (inputCount <= 0)
-            {
-                return 0;
-            }
-
-            Append(inputBuffer, inputOffset, inputCount);
-            byte[] output = EmitCompleteRecords();
-            output.CopyTo(outputBuffer.AsSpan(outputOffset));
-            return output.Length;
-        }
-
-        public byte[] TransformBlock(byte[] inputBuffer, int inputOffset, int inputCount)
-        {
-            if (inputCount <= 0)
-            {
-                return [];
-            }
-
-            Append(inputBuffer, inputOffset, inputCount);
-            return EmitCompleteRecords();
-        }
-
-        public byte[] TransformFinalBlock(byte[] inputBuffer, int inputOffset, int inputCount)
-        {
-            if (_finalized)
-            {
-                return [];
-            }
-
-            _finalized = true;
-
-            if (inputCount > 0)
-            {
-                Append(inputBuffer, inputOffset, inputCount);
-            }
-
-            byte[] output = EmitCompleteRecords();
-            int remainder = _pendingLength;
-            _pendingLength = 0;
-
-            if (remainder == 0)
-            {
-                return output;
-            }
-
-            // Flush the final partial record. In encrypt mode the remainder is
-            // raw plaintext; in decrypt mode it is a trailing partial framed
-            // record ([nonce][tag][partial plaintext]).
-            int framedLength = _forEncryption
-                ? remainder + NonceSize + TagSize
-                : remainder - NonceSize - TagSize;
-
-            if (framedLength < 0)
-            {
-                throw new CryptographicException("Truncated or corrupted AES-GCM stream.");
-            }
-
-            byte[] framed = new byte[framedLength];
-
-            if (_forEncryption)
-            {
-                Frame(_pending.AsSpan(0, remainder), framed);
-            }
-            else
-            {
-                Unframe(_pending.AsSpan(0, remainder), framed);
-            }
-
-            if (output.Length == 0)
-            {
-                return framed;
-            }
-
-            byte[] combined = new byte[output.Length + framed.Length];
-            output.CopyTo(combined, 0);
-            framed.CopyTo(combined, output.Length);
-            return combined;
-        }
-
-        public void Dispose()
-        {
-            _aesGcm.Dispose();
-            CryptographicOperations.ZeroMemory(_pending);
-            _pending = [];
-        }
-
-        private void Append(byte[] input, int offset, int count)
-        {
-            if (_pendingLength + count > _pending.Length)
-            {
-                Array.Resize(ref _pending, Math.Max(_pending.Length * 2, _pendingLength + count));
-            }
-
-            Array.Copy(input, offset, _pending, _pendingLength, count);
-            _pendingLength += count;
-        }
-
-        private byte[] EmitCompleteRecords()
-        {
-            int recordInputSize = _forEncryption ? RecordSize : RecordSize + NonceSize + TagSize;
-            int recordOutputSize = _forEncryption ? RecordSize + NonceSize + TagSize : RecordSize;
-
-            int complete = _pendingLength / recordInputSize;
-            if (complete == 0)
-            {
-                return [];
-            }
-
-            byte[] output = new byte[complete * recordOutputSize];
-
-            for (int i = 0; i < complete; i++)
-            {
-                ReadOnlySpan<byte> record = _pending.AsSpan(i * recordInputSize, recordInputSize);
-                Span<byte> transformed = output.AsSpan(i * recordOutputSize, recordOutputSize);
-
-                if (_forEncryption)
-                {
-                    Frame(record, transformed);
-                }
-                else
-                {
-                    Unframe(record, transformed);
-                }
-            }
-
-            // Compact the unconsumed tail to the front of the pending buffer.
-            int remainder = _pendingLength - complete * recordInputSize;
-            Array.Copy(_pending, complete * recordInputSize, _pending, 0, remainder);
-            _pendingLength = remainder;
-
-            return output;
-        }
-
-        private void Frame(ReadOnlySpan<byte> plaintext, Span<byte> framed)
-        {
-            Span<byte> nonce = framed[..NonceSize];
-            Span<byte> tag = framed[NonceSize..(NonceSize + TagSize)];
-            Span<byte> ciphertext = framed[(NonceSize + TagSize)..];
-
-            RandomNumberGenerator.Fill(nonce);
-            _aesGcm.Encrypt(nonce, plaintext, ciphertext, tag);
-        }
-
-        private void Unframe(ReadOnlySpan<byte> record, Span<byte> plaintext)
-        {
-            ReadOnlySpan<byte> nonce = record[..NonceSize];
-            ReadOnlySpan<byte> tag = record[NonceSize..(NonceSize + TagSize)];
-            ReadOnlySpan<byte> ciphertext = record[(NonceSize + TagSize)..];
-
-            _aesGcm.Decrypt(nonce, ciphertext, tag, plaintext);
-        }
-    }
 }

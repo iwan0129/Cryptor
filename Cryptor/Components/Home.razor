@@ -36,12 +36,16 @@
                 <label class="field-label" for="file-algorithm">File algorithm</label>
                 <select id="file-algorithm" class="number-input" @bind="fileAlgorithm">
                     <option value="AESGCM">AES-GCM (recommended)</option>
+                    <option value="ChaCha20Poly1305">ChaCha20-Poly1305</option>
+                    <option value="AesCcm">AES-CCM</option>
+                    <option value="ChaCha20">ChaCha20 (no integrity)</option>
                     <option value="AES">AES-CBC (legacy)</option>
                     <option value="TripleDES">TripleDES (legacy)</option>
                 </select>
                 <p class="helper-text">
-                    AES-GCM provides authenticated encryption with integrity verification. Legacy AES-CBC files
-                    remain readable with the legacy algorithm.
+                    AES-GCM, ChaCha20-Poly1305 and AES-CCM provide authenticated encryption with integrity
+                    verification. ChaCha20 is fast but offers confidentiality only. Legacy files remain
+                    readable with the legacy algorithms.
                 </p>
 
                 <label class="field-label" for="file-key">Encryption key</label>
@@ -99,6 +103,9 @@
                 <label class="field-label" for="data-algorithm">Data algorithm</label>
                 <select id="data-algorithm" class="number-input" @bind="dataAlgorithm">
                     <option value="AESGCM">AES-GCM (recommended)</option>
+                    <option value="ChaCha20Poly1305">ChaCha20-Poly1305</option>
+                    <option value="AesCcm">AES-CCM</option>
+                    <option value="ChaCha20">ChaCha20 (no integrity)</option>
                     <option value="AES">AES-CBC (legacy)</option>
                     <option value="TripleDES">TripleDES (legacy)</option>
                     <option value="XOR">XOR</option>
@@ -590,6 +597,9 @@
     {
         "AES" => EncryptionType.AES,
         "TripleDES" => EncryptionType.TripleDES,
+        "ChaCha20Poly1305" => EncryptionType.ChaCha20Poly1305,
+        "AesCcm" => EncryptionType.AesCcm,
+        "ChaCha20" => EncryptionType.ChaCha20,
         _ => EncryptionType.AESGCM,
     };
 
@@ -669,6 +679,9 @@
     {
         "AES" => EncryptionType.AES,
         "TripleDES" => EncryptionType.TripleDES,
+        "ChaCha20Poly1305" => EncryptionType.ChaCha20Poly1305,
+        "AesCcm" => EncryptionType.AesCcm,
+        "ChaCha20" => EncryptionType.ChaCha20,
         "XOR" => EncryptionType.XOR,
         "SHA256" => EncryptionType.SHA256,
         _ => EncryptionType.AESGCM,

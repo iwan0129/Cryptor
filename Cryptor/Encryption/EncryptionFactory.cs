@@ -11,6 +11,9 @@ internal static class EncryptionFactory
     {
         EncryptionType.AES => new AES(key ?? throw new ArgumentNullException(nameof(key))),
         EncryptionType.AESGCM => new AESGCM(key ?? throw new ArgumentNullException(nameof(key))),
+        EncryptionType.ChaCha20Poly1305 => new ChaCha20Poly1305(key ?? throw new ArgumentNullException(nameof(key))),
+        EncryptionType.AesCcm => new AesCcm(key ?? throw new ArgumentNullException(nameof(key))),
+        EncryptionType.ChaCha20 => new ChaCha20(key ?? throw new ArgumentNullException(nameof(key))),
         EncryptionType.TripleDES => new TripleDES(key ?? throw new ArgumentNullException(nameof(key))),
         EncryptionType.XOR => new XOR(key ?? throw new ArgumentNullException(nameof(key))),
         EncryptionType.SHA256 => new SHA256(),
