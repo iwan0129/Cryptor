@@ -79,7 +79,7 @@
                     <button class="secondary-button" @onclick="ChooseFiles">
                         <span aria-hidden="true">＋</span> Add files
                     </button>
-                    <button class="primary-button" disabled="@(selectedFiles.Count == 0 || isBusy)" @onclick="ProcessFilesAsync">
+                    <button class="primary-button" disabled="@(selectedFiles.Count(row => row.Selected) == 0 || isBusy)" @onclick="ProcessFilesAsync">
                         <span aria-hidden="true">🔒</span> @(isDecrypt ? "Decrypt files" : "Encrypt files")
                     </button>
                     @if (isBusy)
@@ -163,7 +163,7 @@
                 </div>
                 @if (isFileMode)
                 {
-                    <span class="file-count-badge">@selectedFiles.Count</span>
+                    <span class="file-count-badge">@(selectedFiles.Count == 0 ? "0" : $"{selectedFiles.Count(row => row.Selected)}/{selectedFiles.Count}")</span>
                 }
                 else
                 {
@@ -183,18 +183,32 @@
                         <table class="file-grid">
                             <thead>
                                 <tr>
+                                    <th class="grid-check-col">
+                                        <input type="checkbox" class="grid-check"
+                                               checked="@(selectedFiles.Count > 0 && selectedFiles.All(row => row.Selected))"
+                                               @onchange="ToggleAll" aria-label="Select all files" />
+                                    </th>
                                     <th>File</th>
                                     <th>Size</th>
                                     <th>Status</th>
+                                    <th class="grid-remove-col"></th>
                                 </tr>
                             </thead>
                             <tbody>
                                 @foreach (FileRow row in selectedFiles)
                                 {
                                     <tr>
+                                        <td class="grid-check-col">
+                                            <input type="checkbox" class="grid-check" @bind="row.Selected"
+                                                   aria-label="Select file" />
+                                        </td>
                                         <td class="file-name" title="@row.Path">@row.Name</td>
                                         <td class="file-size">@row.Size</td>
                                         <td><span class="status-badge @StatusClass(row.Status)">@row.Status</span></td>
+                                        <td class="grid-remove-col">
+                                            <button type="button" class="text-button grid-remove" @onclick="() => RemoveFile(row)"
+                                                    aria-label="Remove file">✕</button>
+                                        </td>
                                     </tr>
                                 }
                             </tbody>
@@ -302,8 +316,10 @@
 
         foreach (string path in files)
         {
-            if (selectedFiles.Any(row => row.Path == path))
+            FileRow? existing = selectedFiles.FirstOrDefault(row => row.Path == path);
+            if (existing is not null)
             {
+                existing.Selected = true;
                 continue;
             }
 
@@ -318,9 +334,10 @@
 
     private async Task ProcessFilesAsync()
     {
-        if (selectedFiles.Count == 0)
+        List<FileRow> queue = selectedFiles.Where(row => row.Selected).ToList();
+        if (queue.Count == 0)
         {
-            SetStatus("Select at least one file.", isError: true);
+            SetStatus("Select at least one file in the grid.", isError: true);
             return;
         }
 
@@ -348,21 +365,21 @@
         int failed = 0;
         string? firstError = null;
 
-        foreach (FileRow row in selectedFiles)
+        foreach (FileRow row in queue)
         {
             row.Status = "Pending";
         }
 
         try
         {
-            foreach (FileRow row in selectedFiles.ToList())
+            foreach (FileRow row in queue.ToList())
             {
                 cancellationTokenSource.Token.ThrowIfCancellationRequested();
                 StateHasChanged();
 
                 IProgress<double> progress = new Progress<double>(value =>
                 {
-                    progressPercent = (int)Math.Round((processed + Math.Clamp(value, 0, 1)) * 100.0 / selectedFiles.Count);
+                    progressPercent = (int)Math.Round((processed + Math.Clamp(value, 0, 1)) * 100.0 / queue.Count);
                 });
 
                 try
@@ -415,7 +432,7 @@
         }
         else
         {
-            SetStatus(failed == selectedFiles.Count
+            SetStatus(failed == queue.Count
                 ? firstError ?? "Processing failed."
                 : $"{processed} succeeded, {failed} failed. First error — {firstError}", isError: true);
         }
@@ -535,6 +552,23 @@
         statusIsError = isError;
     }
 
+    private void ToggleAll()
+    {
+        bool makeSelected = selectedFiles.Any(row => !row.Selected);
+
+        foreach (FileRow row in selectedFiles)
+        {
+            row.Selected = makeSelected;
+        }
+    }
+
+    private void RemoveFile(FileRow row)
+    {
+        selectedFiles.Remove(row);
+        statusMessage = string.Empty;
+        statusIsError = false;
+    }
+
     private static string FormatSize(string path)
     {
         try
@@ -570,6 +604,7 @@
         public string Name { get; } = name;
         public string Size { get; } = size;
         public string Status { get; set; } = "Pending";
+        public bool Selected { get; set; } = true;
     }
 
     private enum Mode

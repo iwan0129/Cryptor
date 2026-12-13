@@ -186,6 +186,11 @@ h3 { margin-bottom: 5px; font-size: 15px; font-weight: 600; }
 .status-badge.pending { border-color: #383941; background: #222329; color: #a8aab6; }
 .status-badge.ok { border-color: #31533e; background: #1d3024; color: #76d598; }
 .status-badge.error { border-color: #59303a; background: #301d22; color: #ff9a9a; }
+.grid-check { width: 16px; height: 16px; margin: 0; accent-color: #a77de0; cursor: pointer; }
+.grid-check-col { width: 34px; }
+.grid-remove-col { width: 44px; text-align: right; }
+.grid-remove { padding: 2px 8px; color: #ff9a9a; }
+.grid-remove:hover { color: #ffc2c2; background: #301d22; }
 .result-actions { gap: 9px; }
 .result-actions .primary-button { flex: 1; }
 .status-message { margin: 13px 0 0; color: #83d59e; font-size: 13px; }
