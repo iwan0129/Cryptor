@@ -12,6 +12,7 @@ namespace Cryptor;
 public partial class MainWindow : Window
 {
     private readonly BlazorWebView blazorWebView;
+    private Microsoft.Web.WebView2.Core.CoreWebView2? coreWebView2;
     private readonly ContextMenuStrip trayContextMenu;
     private readonly Icon trayAppIcon;
     private readonly Stream trayIconStream;
@@ -54,7 +55,8 @@ public partial class MainWindow : Window
         };
         blazorWebView.BlazorWebViewInitialized += (_, _) =>
         {
-            blazorWebView.WebView.CoreWebView2.WebMessageReceived += OnWebMessageReceived;
+            coreWebView2 = blazorWebView.WebView.CoreWebView2;
+            coreWebView2.WebMessageReceived += OnWebMessageReceived;
         };
         blazorWebView.RootComponents.Add(new RootComponent("#app", typeof(Home), null));
         webViewHost.Child = blazorWebView;
@@ -91,8 +93,7 @@ public partial class MainWindow : Window
     {
         // The page posts dropped File objects via postMessageWithAdditionalObjects;
         // WebView2 exposes their absolute paths only to this host handler.
-        if (sender is not Microsoft.Web.WebView2.WinForms.WebView2 host ||
-            args.TryGetWebMessageAsString() != "cryptor-file-drop")
+        if (coreWebView2 is null || args.TryGetWebMessageAsString() != "cryptor-file-drop")
         {
             return;
         }
@@ -106,11 +107,8 @@ public partial class MainWindow : Window
             }
         }
 
-        if (paths.Count > 0)
-        {
-            string json = System.Text.Json.JsonSerializer.Serialize(paths);
-            host.CoreWebView2.PostWebMessageAsJson($"{{\"type\":\"cryptor-file-drop\",\"paths\":{json}}}");
-        }
+        string json = System.Text.Json.JsonSerializer.Serialize(paths);
+        coreWebView2.PostWebMessageAsJson($"{{\"type\":\"cryptor-file-drop\",\"paths\":{json}}}");
     }
 
     private void ToggleMaximizeWindow_Click(object sender, RoutedEventArgs e) =>

@@ -369,19 +369,9 @@
 
         try
         {
-            // The dropped paths travel JS -> WebView2 host -> JS, so poll briefly.
-            string[]? paths = null;
-            for (int attempt = 0; attempt < 20; attempt++)
-            {
-                await Task.Delay(50);
-                paths = await JS.InvokeAsync<string[]>("cryptorDropFiles.take");
-                if (paths is { Length: > 0 })
-                {
-                    break;
-                }
-            }
-
-            if (paths is { Length: > 0 })
+            // The dropped paths travel JS -> WebView2 host -> JS.
+            string[] paths = await JS.InvokeAsync<string[]>("cryptorDropFiles.waitForPaths", 3000);
+            if (paths.Length > 0)
             {
                 AddFiles(paths);
             }

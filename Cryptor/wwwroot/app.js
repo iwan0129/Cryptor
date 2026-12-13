@@ -14,43 +14,57 @@ window.cryptorPreferences = {
 };
 
 window.cryptorDropFiles = (() => {
-    let pending = [];
+    let resolveWaiter = null;
 
     document.addEventListener("dragover", event => {
-        if (event.dataTransfer) {
+        if (event.dataTransfer && [...event.dataTransfer.types].includes("Files")) {
             event.preventDefault();
             event.dataTransfer.dropEffect = "copy";
         }
     });
 
     document.addEventListener("drop", event => {
-        if (!event.dataTransfer) {
+        if (!event.dataTransfer || ![...event.dataTransfer.types].includes("Files")) {
             return;
         }
 
         event.preventDefault();
 
-        // The web content cannot see absolute paths of dropped files; hand the
+        // The page never learns the absolute paths of dropped files; hand the
         // File objects to the WebView2 host, which resolves their paths natively.
         const bridge = window.chrome && window.chrome.webview;
-        if (bridge && event.dataTransfer.files.length > 0) {
-            bridge.postMessageWithAdditionalObjects("cryptor-file-drop", event.dataTransfer.files);
+        const files = event.dataTransfer.files;
+        if (bridge && typeof bridge.postMessageWithAdditionalObjects === "function" && files.length > 0) {
+            try {
+                bridge.postMessageWithAdditionalObjects("cryptor-file-drop", files);
+            } catch (error) {
+                console.error("cryptor drop: postMessageWithAdditionalObjects failed", error);
+            }
         }
     });
 
     if (window.chrome && window.chrome.webview) {
         window.chrome.webview.addEventListener("message", event => {
             if (event.data && event.data.type === "cryptor-file-drop" && Array.isArray(event.data.paths)) {
-                pending.push(...event.data.paths);
+                const resolve = resolveWaiter;
+                resolveWaiter = null;
+                if (resolve) {
+                    resolve(event.data.paths);
+                }
             }
         });
     }
 
     return {
-        take: () => {
-            const result = pending;
-            pending = [];
-            return result;
-        }
+        // Resolves with the dropped file paths once the host replies.
+        waitForPaths: timeoutMs => new Promise(resolve => {
+            resolveWaiter = resolve;
+            setTimeout(() => {
+                if (resolveWaiter === resolve) {
+                    resolveWaiter = null;
+                    resolve([]);
+                }
+            }, timeoutMs);
+        })
     };
 })();
