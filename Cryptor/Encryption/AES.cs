@@ -1,178 +1,106 @@
-﻿using Cryptor.Interfaces;
-using System;
-using System.IO;
+#pragma warning disable SYSLIB0060 // Rfc2898DeriveBytes ctor kept for byte compatibility with legacy files.
 using System.Security.Cryptography;
+using Cryptor.Interfaces;
 
-namespace Cryptor.Encryption
+namespace Cryptor.Encryption;
+
+/// <summary>
+/// AES-CBC encryption with a PBKDF2-derived key.
+/// </summary>
+/// <remarks>
+/// The key derivation sequence must stay byte-compatible with legacy files:
+/// GetBytes(keySize), GetBytes(blockSize), GetBytes(keySize) → key, GetBytes(blockSize) → IV.
+/// Transforms are chunk-independent (each call creates a fresh CBC transform with the fixed
+/// key and IV), which preserves the legacy encrypted-file layout.
+/// </remarks>
+internal sealed class AES : IEncryption
 {
-    internal class AES : IEncryption
+    internal const string KeyTooShortMessage = "The Encryption Key Cannot Be Less Than 8 Chars";
+
+    private static readonly byte[] Salt = { 1, 2, 3, 4, 5, 6, 7, 8 };
+
+    private Aes aes;
+
+    private string key;
+
+    private bool disposed;
+
+    public AES(string key)
     {
-        private readonly byte[] Salt =
+        this.key = ValidateKey(key);
+        aes = CreateCipher(key);
+    }
+
+    private static string ValidateKey(string key)
+    {
+        ArgumentNullException.ThrowIfNull(key);
+
+        if (key.Length < Salt.Length)
         {
-            1,
-            2,
-            3,
-            4,
-            5,
-            6,
-            7,
-            8
-        };
-
-        private AesCryptoServiceProvider aesCryptor;
-
-        private string key;
-
-        private bool disposed;
-
-        public AES(string key)
-        {
-            if (key.Length < Salt.Length)
-            {
-                throw new("The Encryption Key Cannot Be Less Than 8 Chars");
-            }
-
-            this.key = key;
-
-            using Rfc2898DeriveBytes rfcGenerator = new(key, Salt, 1000);
-
-            aesCryptor = new AesCryptoServiceProvider()
-            {
-                Mode = CipherMode.CBC,
-                Padding = PaddingMode.PKCS7
-            };
-
-            int keySize = aesCryptor.KeySize / Salt.Length;
-
-            int blockSize = aesCryptor.BlockSize / Salt.Length;
-
-            rfcGenerator.GetBytes(keySize);
-
-            rfcGenerator.GetBytes(blockSize);
-
-            aesCryptor.Key = rfcGenerator.GetBytes(keySize);
-
-            aesCryptor.IV = rfcGenerator.GetBytes(blockSize);
+            throw new ArgumentException(KeyTooShortMessage);
         }
 
-        ~AES()
+        return key;
+    }
+
+    private static Aes CreateCipher(string key)
+    {
+        var aes = Aes.Create();
+        aes.Mode = CipherMode.CBC;
+        aes.Padding = PaddingMode.PKCS7;
+
+        int keySize = aes.KeySize / Salt.Length;
+        int blockSize = aes.BlockSize / Salt.Length;
+
+        using var rfcGenerator = new Rfc2898DeriveBytes(key, Salt, 1000);
+
+        // Consume the derivation stream in the exact legacy order.
+        rfcGenerator.GetBytes(keySize);
+        rfcGenerator.GetBytes(blockSize);
+
+        aes.Key = rfcGenerator.GetBytes(keySize);
+        aes.IV = rfcGenerator.GetBytes(blockSize);
+
+        return aes;
+    }
+
+    public int Apply(ReadOnlySpan<byte> source, Span<byte> destination)
+    {
+        using var transform = aes.CreateEncryptor();
+
+        return SpanCryptoTransform.Transform(transform, source, destination, aes.BlockSize / 8);
+    }
+
+    public int Remove(ReadOnlySpan<byte> source, Span<byte> destination)
+    {
+        using var transform = aes.CreateDecryptor();
+
+        return SpanCryptoTransform.Transform(transform, source, destination, 0);
+    }
+
+    public void ChangeKey(string key)
+    {
+        this.key = ValidateKey(key);
+        aes.Dispose();
+        aes = CreateCipher(key);
+    }
+
+    public void Dispose()
+    {
+        if (!disposed)
         {
-            Dispose(false);
-        }
-
-        protected virtual void Dispose(bool disposing)
-        {
-            if (!disposed)
-            {
-                disposed = true;
-
-                if (disposing)
-                {
-                    aesCryptor.Dispose();
-                }
-
-                aesCryptor = null;
-            }
-        }
-
-        public byte[] Apply(byte[] data, int offset, int length)
-        {
-            using (MemoryStream memstream = new())
-            using (CryptoStream cstream = new(memstream, aesCryptor.CreateEncryptor(), CryptoStreamMode.Write))
-            {
-                cstream.Write(data, offset, length);
-
-                cstream.FlushFinalBlock();
-
-                return memstream.ToArray();
-            }
-        }
-
-        public byte[] Remove(byte[] data, int offset, int length)
-        {
-            using (MemoryStream memstream = new())
-            using (CryptoStream cstream = new(memstream, aesCryptor.CreateDecryptor(), CryptoStreamMode.Write))
-            {
-                cstream.Write(data, offset, length);
-
-                cstream.FlushFinalBlock();
-
-                return memstream.ToArray();
-            }
-        }
-
-        public void ChangeKey(string key)
-        {
-            if (key.Length < Salt.Length)
-            {
-                throw new("The Encryption Key Cannot Be Less Than 8 Chars");
-            }
-
-            aesCryptor?.Dispose();
-
-            this.key = key;
-
-            using Rfc2898DeriveBytes rfcGenerator = new(key, Salt, 1000);
-
-            aesCryptor = new()
-            {
-                Mode = CipherMode.CBC,
-                Padding = PaddingMode.PKCS7
-            };
-
-            int keySize = aesCryptor.KeySize / Salt.Length;
-
-            int blockSize = aesCryptor.BlockSize / Salt.Length;
-
-            rfcGenerator.GetBytes(keySize);
-
-            rfcGenerator.GetBytes(blockSize);
-
-            aesCryptor.Key = rfcGenerator.GetBytes(keySize);
-
-            aesCryptor.IV = rfcGenerator.GetBytes(blockSize);
-        }
-
-        public void Dispose()
-        {
-            Dispose(true);
-
-            GC.SuppressFinalize(this);
-        }
-
-        public override bool Equals(object obj)
-        {
-            return base.Equals(obj);
-        }
-
-        public override int GetHashCode()
-        {
-            return base.GetHashCode();
-        }
-
-        public string GetKey()
-        {
-            return key;
-        }
-
-        public new EncryptionType GetType()
-        {
-            return EncryptionType.AES;
-        }
-
-        public override string ToString()
-        {
-            return $"Encryption:{(int)GetType()},EncryptionKey:{key}";
-        }
-
-        public ICryptoTransform CreateEncryptor()
-        {
-            return aesCryptor.CreateEncryptor();
-        }
-
-        public ICryptoTransform CreateDecryptor()
-        {
-            return aesCryptor.CreateDecryptor();
+            disposed = true;
+            aes.Dispose();
+            key = null!;
         }
     }
+
+    public string GetKey() => key;
+
+    public new EncryptionType GetType() => EncryptionType.AES;
+
+    public ICryptoTransform? CreateTransform(bool forEncryption) =>
+        forEncryption ? aes.CreateEncryptor() : aes.CreateDecryptor();
+
+    public override string ToString() => $"Encryption:{(int)GetType()},EncryptionKey:{key}";
 }
