@@ -1,13 +1,25 @@
 # Cryptor
 
 <p align="center">
+  <a href="https://github.com/iwan0129/Cryptor/actions/workflows/ci.yml">
+    <img src="https://github.com/iwan0129/Cryptor/actions/workflows/ci.yml/badge.svg" alt="CI">
+  </a>
+</p>
+
+<p align="center">
+  <img src="Cryptor/Resources/Cryptor.png" alt="Cryptor logo" width="144">
+</p>
+
+<p align="center">
   <strong>Encrypt and decrypt files and text, locally</strong><br>
   A Windows desktop app for protecting files and plain text with modern, span-efficient encryption. Choose between authenticated ciphers (AES-GCM, ChaCha20-Poly1305, AES-CCM), a fast stream cipher (ChaCha20), and legacy algorithms for old files. Everything happens locally; nothing is ever sent anywhere.
 </p>
 
 ## App preview
 
-![Cryptor showing the Files tab with encryption settings and the selected-files list](Images/Screenshot.png)
+<p align="center">
+  <img src="Images/Screenshot.png" alt="Cryptor showing the Files tab with encryption settings and the selected-files list" width="1000">
+</p>
 
 ## Features
 
