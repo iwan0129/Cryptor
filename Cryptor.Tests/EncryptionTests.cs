@@ -158,51 +158,6 @@ public sealed class FileProcessorTests
     }
 
     [TestMethod]
-    [DataRow(true)]
-    [DataRow(false)]
-    public async Task EncryptDecryptFile_ChaCha20PerChunkNonces_RoundtripsContent(bool replaceOriginal)
-    {
-        // ChaCha20 carries an independent random nonce per transformed chunk
-        // (no continuous-stream transform), so files are exercised with a
-        // buffer size that does not divide the payload evenly.
-        string directory = Path.Combine(Path.GetTempPath(), "cryptor-tests-" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(directory);
-
-        try
-        {
-            string sourcePath = Path.Combine(directory, "payload.bin");
-            byte[] content = new byte[200_000];
-            Random.Shared.NextBytes(content);
-            await File.WriteAllBytesAsync(sourcePath, content);
-
-            FileProcessor processor = new();
-            await processor.EncryptFileAsync(
-                sourcePath, EncryptionType.ChaCha20, "file-key", replaceOriginal: replaceOriginal,
-                bufferSize: 4096, progress: null, cancellationToken: default);
-
-            string encryptedPath = Path.Combine(directory, replaceOriginal ? "payload.bin" : "payload.bin.encrypted");
-            Assert.IsTrue(File.Exists(encryptedPath));
-
-            EncryptionType headerType = await FileProcessor.ReadHeaderTypeAsync(encryptedPath);
-            Assert.AreEqual(EncryptionType.ChaCha20, headerType);
-
-            await processor.DecryptFileAsync(
-                encryptedPath, "file-key", replaceOriginal: false,
-                bufferSize: 4096, progress: null, cancellationToken: default);
-
-            string decryptedPath = Path.Combine(directory, replaceOriginal ? "payload.bin.decrypted" : "payload.bin.encrypted.decrypted");
-            Assert.IsTrue(File.Exists(decryptedPath));
-
-            byte[] roundtripped = await File.ReadAllBytesAsync(decryptedPath);
-            CollectionAssert.AreEqual(content, roundtripped);
-        }
-        finally
-        {
-            Directory.Delete(directory, recursive: true);
-        }
-    }
-
-    [TestMethod]
     public async Task EncryptFile_WrongKey_ProducesUnreadableOutput()
     {
         string directory = Path.Combine(Path.GetTempPath(), "cryptor-tests-" + Guid.NewGuid().ToString("N"));

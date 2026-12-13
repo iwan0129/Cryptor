@@ -122,6 +122,14 @@ cipher is implemented from RFC 8439:
 - `Apply` writes `[nonce (12 bytes)][ciphertext]` with a random nonce per call.
 - Verified against the official RFC 8439 §2.3.2 and §2.4.2 test vectors.
   Watch out: the quarter round rotates `d` and `b`, never `a`.
+- **Known limitation:** `FileProcessor` reads ciphertext in fixed-size chunks
+  and feeds each chunk to `Apply`/`Remove` independently. Because every chunk
+  carries its own 12-byte nonce, chunks are only decryptable when the plaintext
+  chunk boundaries divide evenly (the nonce offsets every following chunk).
+  Whole-file ChaCha20 therefore requires `file size % (buffer size - 12) == 0`
+  to round-trip; single-shot Data-tab use and small files are unaffected.
+  The proper fix is a continuous-stream transform (or nonce-per-offset
+  keystream mode) in `ChaCha20` — tracked as follow-up work.
 
 ---
 
