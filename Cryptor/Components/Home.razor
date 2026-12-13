@@ -1,0 +1,844 @@
+@page "/"
+@using System.Text.Json
+@inject IJSRuntime JS
+@inject FileProcessor FileProcessor
+@inject FileDialogService FileDialogService
+
+<PageTitle>Cryptor</PageTitle>
+
+<main class="app-shell">
+    <header class="topbar">
+        <img class="brand-mark" src="icon.png" alt="" />
+        <h1>Cryptor</h1>
+    </header>
+
+    <section class="workspace">
+        <div class="card settings-card">
+            <div class="card-heading">
+                <div>
+                    <p class="eyebrow">PROTECT YOUR DATA</p>
+                    <h2>Encryption settings</h2>
+                </div>
+            </div>
+
+            <div class="mode-switch" role="tablist" aria-label="Encryption mode">
+                <button class="@(isFileMode ? "mode-button selected" : "mode-button")"
+                        role="tab" aria-selected="@isFileMode" @onclick="() => SetMode(Mode.File)">
+                    Files
+                </button>
+                <button class="@(isDataMode ? "mode-button selected" : "mode-button")"
+                        role="tab" aria-selected="@isDataMode" @onclick="() => SetMode(Mode.Data)">
+                    Data
+                </button>
+            </div>
+
+            @if (isFileMode)
+            {
+                <label class="field-label" for="file-algorithm">File algorithm</label>
+                <select id="file-algorithm" class="number-input" @bind="fileAlgorithm">
+                    <option value="AESGCM">AES-GCM (recommended)</option>
+                    <option value="ChaCha20Poly1305">ChaCha20-Poly1305</option>
+                    <option value="AesCcm">AES-CCM</option>
+                    <option value="ChaCha20">ChaCha20 (no integrity)</option>
+                    <option value="AES">AES-CBC (legacy)</option>
+                    <option value="TripleDES">TripleDES (legacy)</option>
+                </select>
+                <p class="helper-text">
+                    AES-GCM, ChaCha20-Poly1305 and AES-CCM provide authenticated encryption with integrity
+                    verification. ChaCha20 is fast but offers confidentiality only. Legacy files remain
+                    readable with the legacy algorithms.
+                </p>
+
+                <label class="field-label" for="file-key">Encryption key</label>
+                <div class="password-wrap">
+                    <input id="file-key" class="number-input" type="@(revealFileKey ? "text" : "password")"
+                           placeholder="At least 8 characters" @bind="fileKey" />
+                    <button type="button" class="reveal-toggle" @onclick="ToggleRevealFileKeyAsync"
+                            aria-label="@(revealFileKey ? "Hide key" : "Show key")"
+                            title="@(revealFileKey ? "Hide key" : "Show key")">
+                        @RevealIcon(revealFileKey)
+                    </button>
+                </div>
+
+                <div class="field">
+                    <label class="field-label" for="buffer-size">Buffer size (bytes)</label>
+                    <input id="buffer-size" class="number-input" type="number" min="512" step="512"
+                           @bind="fileBufferSize" @bind:event="oninput" />
+                </div>
+
+                <label class="toggle-option option-card">
+                    <input type="checkbox" @bind="replaceOriginal" />
+                    <span><strong>Replace original</strong><small>Overwrite source files instead of writing new ones</small></span>
+                </label>
+
+                <div class="divider"></div>
+
+                <div class="mode-switch" role="tablist" aria-label="Direction">
+                    <button class="@(isDecrypt ? "mode-button" : "mode-button selected")"
+                            role="tab" aria-selected="@(!isDecrypt)" @onclick="() => SetFileDirection(false)">
+                        Encrypt
+                    </button>
+                    <button class="@(isDecrypt ? "mode-button selected" : "mode-button")"
+                            role="tab" aria-selected="@isDecrypt" @onclick="() => SetFileDirection(true)">
+                        Decrypt
+                    </button>
+                </div>
+
+                <div class="result-actions">
+                    <button class="secondary-button" @onclick="ChooseFiles">
+                        <span aria-hidden="true">＋</span> Add files
+                    </button>
+                    <button class="primary-button" disabled="@(selectedFiles.Count(row => row.Selected) == 0 || isBusy)" @onclick="ProcessFilesAsync">
+                        <span aria-hidden="true">🔒</span> @(isDecrypt ? "Decrypt files" : "Encrypt files")
+                    </button>
+                    @if (isBusy)
+                    {
+                        <button class="secondary-button" @onclick="Cancel">
+                            <span aria-hidden="true">✕</span> Cancel
+                        </button>
+                    }
+                </div>
+            }
+            else
+            {
+                <label class="field-label" for="data-algorithm">Data algorithm</label>
+                <select id="data-algorithm" class="number-input" @bind="dataAlgorithm">
+                    <option value="AESGCM">AES-GCM (recommended)</option>
+                    <option value="ChaCha20Poly1305">ChaCha20-Poly1305</option>
+                    <option value="AesCcm">AES-CCM</option>
+                    <option value="ChaCha20">ChaCha20 (no integrity)</option>
+                    <option value="AES">AES-CBC (legacy)</option>
+                    <option value="TripleDES">TripleDES (legacy)</option>
+                    <option value="XOR">XOR</option>
+                    <option value="SHA256">SHA-256 hash</option>
+                </select>
+                <p class="helper-text">
+                    @(dataAlgorithm == "SHA256"
+                        ? "SHA-256 is a one-way hash: input text produces a 64-character hex digest."
+                        : "The encryption key must be at least 8 characters long.")
+                </p>
+
+                @if (dataAlgorithm != "SHA256")
+                {
+                    <label class="field-label" for="data-key">Encryption key</label>
+                    <div class="password-wrap">
+                        <input id="data-key" class="number-input" type="@(revealDataKey ? "text" : "password")"
+                               placeholder="At least 8 characters" @bind="dataKey" />
+                        <button type="button" class="reveal-toggle" @onclick="ToggleRevealDataKeyAsync"
+                                aria-label="@(revealDataKey ? "Hide key" : "Show key")"
+                                title="@(revealDataKey ? "Hide key" : "Show key")">
+                            @RevealIcon(revealDataKey)
+                        </button>
+                    </div>
+                }
+
+                <div class="mode-switch" role="tablist" aria-label="Direction">
+                    <button class="@(isEncryptDirection ? "mode-button selected" : "mode-button")"
+                            role="tab" aria-selected="@isEncryptDirection" @onclick="() => SetDirection(true)">
+                        Encrypt
+                    </button>
+                    <button class="@(isEncryptDirection ? "mode-button" : "mode-button selected")"
+                            role="tab" aria-selected="@(!isEncryptDirection)" @onclick="() => SetDirection(false)">
+                        Decrypt
+                    </button>
+                </div>
+
+                <label class="field-label" for="data-input">@(isEncryptDirection ? "Plain text" : "Encrypted value")</label>
+                <textarea id="data-input" class="result-output" placeholder="@(isEncryptDirection ? "Text to encrypt" : "Base64 or hex value to decrypt")"
+                          @bind="dataInput"></textarea>
+
+                <div class="result-actions">
+                    <button class="primary-button" @onclick="ProcessData">
+                        <span aria-hidden="true">@(isEncryptDirection ? "🔒" : "🔓")</span>
+                        @(isEncryptDirection ? "Encrypt" : "Decrypt")
+                    </button>
+                    <button class="secondary-button" disabled="@(string.IsNullOrEmpty(dataOutput))" @onclick="CopyOutputAsync">
+                        <span aria-hidden="true">▢</span> Copy result
+                    </button>
+                </div>
+            }
+
+            @if (!string.IsNullOrEmpty(statusMessage))
+            {
+                <p class="status-message @(statusIsError ? "error" : "")" role="status">@statusMessage</p>
+            }
+
+            <p class="privacy-note"><span aria-hidden="true">◈</span> All encryption happens locally and is never sent anywhere.</p>
+        </div>
+
+        <aside class="card result-card">
+            <div class="result-heading">
+                <div>
+                    <p class="eyebrow">@(isFileMode ? "FILES" : "RESULT")</p>
+                    <h2>@(isFileMode ? "Selected files" : "Output")</h2>
+                </div>
+                @if (isFileMode)
+                {
+                    <span class="file-count-badge">@(selectedFiles.Count == 0 ? "0" : $"{selectedFiles.Count(row => row.Selected)}/{selectedFiles.Count}")</span>
+                }
+                else
+                {
+                    <span class="result-icon" aria-hidden="true">✓</span>
+                }
+            </div>
+
+            @if (isFileMode)
+            {
+                <div class="file-grid-wrap @(isDraggingFiles ? "drag-over" : null)"
+                     @ondrop="HandleFileDrop" @ondragenter="HandleFileDragEnter" @ondragleave="HandleFileDragLeave">
+                    @if (selectedFiles.Count == 0)
+                    {
+                        <p class="file-grid-empty">No files selected yet — use "Add files" or drag &amp; drop files here.</p>
+                    }
+                    else
+                    {
+                        <table class="file-grid">
+                            <thead>
+                                <tr>
+                                    <th class="grid-check-col">
+                                        <input type="checkbox" class="grid-check"
+                                               checked="@(selectedFiles.Count > 0 && selectedFiles.All(row => row.Selected))"
+                                               @onchange="ToggleAll" aria-label="Select all files" />
+                                    </th>
+                                    <th>File</th>
+                                    <th>Size</th>
+                                    <th>Status</th>
+                                    <th class="grid-remove-col"></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (FileRow row in selectedFiles)
+                                {
+                                    <tr>
+                                        <td class="grid-check-col">
+                                            <input type="checkbox" class="grid-check" @bind="row.Selected"
+                                                   aria-label="Select file" />
+                                        </td>
+                                        <td class="file-name" title="@row.Path">@row.Name</td>
+                                        <td class="file-size">@row.Size</td>
+                                        <td>
+                                            @if (isBusy && row.Progress > 0 && row.Progress < 100)
+                                            {
+                                                <div class="row-progress">
+                                                    <div class="progress-track mini"><div class="progress-fill" style="width:@row.Progress%"></div></div>
+                                                    <span class="row-progress-text">@row.Progress%</span>
+                                                </div>
+                                            }
+                                            else
+                                            {
+                                                <span class="status-badge @StatusClass(row.Status)">@row.Status</span>
+                                            }
+                                        </td>
+                                        <td class="grid-remove-col">
+                                            <button type="button" class="text-button grid-remove" @onclick="() => RemoveFile(row)"
+                                                    aria-label="Remove file">✕</button>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    }
+                </div>
+            }
+            else
+            {
+                <textarea class="result-output" aria-label="Encryption result" readonly
+                          placeholder="The encrypted or decrypted value will appear here." @bind="dataOutput"></textarea>
+
+                <div class="result-meta">
+                    <span>@(dataOutput.Length == 0 ? "—" : $"{dataOutput.Length} characters")</span>
+                    <span class="strength-indicator"><i></i> Secure locally</span>
+                </div>
+            }
+        </aside>
+    </section>
+</main>
+
+@code {
+    private Mode mode = Mode.File;
+    private bool isBusy;
+    private bool isDecrypt;
+    private bool isEncryptDirection = true;
+    private string statusMessage = string.Empty;
+    private bool statusIsError;
+    private int progressPercent;
+
+    // File mode state
+    private string fileAlgorithm = "AESGCM";
+    private string fileKey = string.Empty;
+    private bool revealFileKey;
+    private int fileBufferSize = FileProcessor.DefaultBufferSize;
+    private bool replaceOriginal;
+    private List<FileRow> selectedFiles = [];
+    private CancellationTokenSource? cancellationTokenSource;
+    private int fileDragDepth;
+    private bool isDraggingFiles;
+
+    // Data mode state
+    private string dataAlgorithm = "AESGCM";
+    private string dataKey = string.Empty;
+    private bool revealDataKey;
+    private string dataInput = string.Empty;
+    private string dataOutput = string.Empty;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        try
+        {
+            dataAlgorithm = await JS.InvokeAsync<string>("cryptorPreferences.getDataAlgorithm");
+            int savedBufferSize = await JS.InvokeAsync<int>("cryptorPreferences.getFileBufferSize");
+            if (savedBufferSize >= 512)
+            {
+                fileBufferSize = savedBufferSize;
+            }
+
+            revealFileKey = await JS.InvokeAsync<bool>("cryptorPreferences.getKeyReveal", "file");
+            revealDataKey = await JS.InvokeAsync<bool>("cryptorPreferences.getKeyReveal", "data");
+        }
+        catch (JSException)
+        {
+            // Preferences are best-effort; defaults remain in effect.
+        }
+
+        StateHasChanged();
+    }
+
+    private bool isFileMode => mode == Mode.File;
+
+    private bool isDataMode => mode == Mode.Data;
+
+    private void SetMode(Mode newMode)
+    {
+        if (mode == newMode || isBusy)
+        {
+            return;
+        }
+
+        mode = newMode;
+        statusMessage = string.Empty;
+        statusIsError = false;
+    }
+
+    private void SetFileDirection(bool decrypt)
+    {
+        isDecrypt = decrypt;
+        statusMessage = string.Empty;
+        statusIsError = false;
+    }
+
+    private void SetDirection(bool encrypt)
+    {
+        isEncryptDirection = encrypt;
+        dataOutput = string.Empty;
+        statusMessage = string.Empty;
+        statusIsError = false;
+    }
+
+    private void ChooseFiles()
+    {
+        string filter = "All files|*.*|Encrypted files|*.encrypted;*.cryptor-tmp";
+
+        AddFiles(FileDialogService.PickFiles("Select files to process", filter));
+    }
+
+    private void HandleFileDragEnter()
+    {
+        fileDragDepth++;
+        isDraggingFiles = true;
+        StateHasChanged();
+    }
+
+    private void HandleFileDragLeave()
+    {
+        if (fileDragDepth > 0)
+        {
+            fileDragDepth--;
+        }
+
+        isDraggingFiles = fileDragDepth > 0;
+        StateHasChanged();
+    }
+
+    private async Task HandleFileDrop()
+    {
+        fileDragDepth = 0;
+        isDraggingFiles = false;
+        StateHasChanged();
+
+        if (!isFileMode)
+        {
+            return;
+        }
+
+        try
+        {
+            // The dropped paths travel JS -> WebView2 host -> JS.
+            string[] paths = await JS.InvokeAsync<string[]>("cryptorDropFiles.waitForPaths", 3000);
+            if (paths.Length > 0)
+            {
+                AddFiles(paths);
+            }
+            else
+            {
+                SetStatus(await DescribeDropFailureAsync(), isError: true);
+            }
+        }
+        catch (JSException)
+        {
+            // Ignore interop hiccups; the Add files button still works.
+        }
+    }
+
+    private async Task<string> DescribeDropFailureAsync()
+    {
+        // Ask the page which link of the JS -> host -> JS round-trip broke.
+        try
+        {
+            Dictionary<string, object?>? diag =
+                await JS.InvokeAsync<Dictionary<string, object?>>("cryptorDropFiles.getDiagnostics");
+            if (diag is not null)
+            {
+                // JS interop deserializes values as JsonElement, so read them explicitly.
+                bool dropFired = AsBoolValue(diag, "dropFired");
+                bool posted = AsBoolValue(diag, "posted");
+                string? postError = AsStringValue(diag, "postError");
+                double hostReplies = AsNumberValue(diag, "hostReplies");
+                double hostPaths = AsNumberValue(diag, "hostPaths");
+
+                if (!dropFired)
+                {
+                    return "The drop did not reach the page; use \"Add files\" instead.";
+                }
+
+                if (postError is not null)
+                {
+                    return $"The host could not receive the dropped files ({postError}).";
+                }
+
+                if (!posted)
+                {
+                    return "The WebView2 bridge is unavailable; use \"Add files\" instead.";
+                }
+
+                if (hostReplies == 0)
+                {
+                    return "The app host did not respond to the dropped files.";
+                }
+
+                if (hostPaths == 0)
+                {
+                    return "The app host could not resolve the dropped files to paths.";
+                }
+            }
+        }
+        catch (JSException)
+        {
+        }
+
+        return "No files were dropped.";
+    }
+
+    private static bool AsBoolValue(Dictionary<string, object?> diag, string key) =>
+        diag.TryGetValue(key, out object? value) && value is JsonElement { ValueKind: JsonValueKind.True };
+
+    private static string? AsStringValue(Dictionary<string, object?> diag, string key) =>
+        diag.TryGetValue(key, out object? value) && value is JsonElement { ValueKind: JsonValueKind.String } element
+            ? element.GetString()
+            : null;
+
+    private static double AsNumberValue(Dictionary<string, object?> diag, string key) =>
+        diag.TryGetValue(key, out object? value) && value is JsonElement { ValueKind: JsonValueKind.Number } element
+            ? element.GetDouble()
+            : 0;
+
+    private void AddFiles(IReadOnlyList<string> paths)
+    {
+        int addedCount = 0;
+
+        foreach (string path in paths)
+        {
+            FileRow? existing = selectedFiles.FirstOrDefault(row => row.Path == path);
+            if (existing is not null)
+            {
+                if (!existing.Selected)
+                {
+                    existing.Selected = true;
+                    addedCount++;
+                }
+
+                continue;
+            }
+
+            selectedFiles.Add(new FileRow(path, System.IO.Path.GetFileName(path), FormatSize(path)));
+            addedCount++;
+        }
+
+        // When new files arrive, drop the selection from files that already finished.
+        foreach (FileRow row in selectedFiles.Where(row => row.Status == "Done"))
+        {
+            row.Selected = false;
+        }
+
+        statusMessage = addedCount == 0 ? string.Empty : $"{addedCount} file(s) added.";
+        statusIsError = false;
+    }
+
+    private void Cancel() => cancellationTokenSource?.Cancel();
+
+    private async Task ProcessFilesAsync()
+    {
+        List<FileRow> queue = selectedFiles.Where(row => row.Selected).ToList();
+        if (queue.Count == 0)
+        {
+            SetStatus("Select at least one file in the grid.", isError: true);
+            return;
+        }
+
+        if (!IsKeyValid(fileKey, requireKey: true))
+        {
+            SetStatus("The encryption key must be at least 8 characters.", isError: true);
+            return;
+        }
+
+        if (fileBufferSize < 512)
+        {
+            SetStatus("The buffer size must be at least 512 bytes.", isError: true);
+            return;
+        }
+
+        EncryptionType encryptionType = ParseFileAlgorithm();
+        string actionLabel = isDecrypt ? "Decrypting" : "Encrypting";
+
+        // Snapshot the mutable settings so control edits during awaited operations
+        // cannot change the direction, key or output behaviour of later files.
+        bool snapshotIsDecrypt = isDecrypt;
+        string snapshotFileKey = fileKey;
+        bool snapshotReplaceOriginal = replaceOriginal;
+        int snapshotBufferSize = fileBufferSize;
+
+        isBusy = true;
+        progressPercent = 0;
+        statusMessage = string.Empty;
+        statusIsError = false;
+        cancellationTokenSource = new CancellationTokenSource();
+
+        int processed = 0;
+        int failed = 0;
+        string? firstError = null;
+
+        foreach (FileRow row in queue)
+        {
+            row.Status = "Pending";
+            row.Progress = 0;
+        }
+
+        try
+        {
+            for (int index = 0; index < queue.Count; index++)
+            {
+                FileRow row = queue[index];
+                cancellationTokenSource.Token.ThrowIfCancellationRequested();
+                row.Status = "Pending";
+                row.Progress = 0;
+                SetStatus($"{actionLabel} {index + 1} of {queue.Count} — {row.Name}…", isError: false);
+                StateHasChanged();
+
+                IProgress<double> progress = new Progress<double>(value =>
+                {
+                    int filePercent = (int)Math.Clamp(Math.Round(value * 100.0), 0, 100);
+                    row.Progress = filePercent;
+                    progressPercent = (int)Math.Round((processed + Math.Clamp(value, 0, 1)) * 100.0 / queue.Count);
+                    InvokeAsync(StateHasChanged);
+                });
+
+                try
+                {
+                    if (snapshotIsDecrypt)
+                    {
+                        await FileProcessor.DecryptFileAsync(
+                            row.Path, snapshotFileKey, snapshotReplaceOriginal, snapshotBufferSize, progress, cancellationTokenSource.Token);
+                    }
+                    else
+                    {
+                        await FileProcessor.EncryptFileAsync(
+                            row.Path, encryptionType, snapshotFileKey, snapshotReplaceOriginal, snapshotBufferSize, progress, cancellationTokenSource.Token);
+                    }
+
+                    row.Status = "Done";
+                    row.Progress = 100;
+                    processed++;
+                    SetStatus($"{actionLabel} {processed + 1} of {queue.Count} — {row.Name} done ({progressPercent}%)…", isError: false);
+                }
+                catch (OperationCanceledException)
+                {
+                    throw;
+                }
+                catch (Exception exception)
+                {
+                    row.Status = "Failed";
+                    row.Progress = 100;
+                    failed++;
+                    firstError ??= $"{row.Name}: {exception.Message}";
+                }
+                finally
+                {
+                    StateHasChanged();
+                }
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            SetStatus("Processing cancelled.", isError: true);
+            // The finally block still runs; do not fall through to the summary.
+            return;
+        }
+        finally
+        {
+            isBusy = false;
+            progressPercent = 0;
+            cancellationTokenSource?.Dispose();
+            cancellationTokenSource = null;
+        }
+
+        if (failed == 0)
+        {
+            SetStatus($"Processed {processed} file(s) successfully.", isError: false);
+        }
+        else
+        {
+            SetStatus(failed == queue.Count
+                ? firstError ?? "Processing failed."
+                : $"{processed} succeeded, {failed} failed. First error — {firstError}", isError: true);
+        }
+    }
+
+    private EncryptionType ParseFileAlgorithm() => fileAlgorithm switch
+    {
+        "AES" => EncryptionType.AES,
+        "TripleDES" => EncryptionType.TripleDES,
+        "ChaCha20Poly1305" => EncryptionType.ChaCha20Poly1305,
+        "AesCcm" => EncryptionType.AesCcm,
+        "ChaCha20" => EncryptionType.ChaCha20,
+        _ => EncryptionType.AESGCM,
+    };
+
+    private void ProcessData()
+    {
+        if (dataAlgorithm == "SHA256")
+        {
+            if (string.IsNullOrEmpty(dataInput))
+            {
+                SetStatus("Enter the text to hash.", isError: true);
+                return;
+            }
+
+            using IEncryption sha256 = new Cryptor.Encryption.SHA256();
+            byte[] source = Encoding.UTF8.GetBytes(dataInput);
+            byte[] destination = new byte[32];
+
+            int written = sha256.Apply(source, destination);
+
+            dataOutput = Convert.ToHexString(destination.AsSpan(0, written));
+            SetStatus("Hashed locally.", isError: false);
+            return;
+        }
+
+        if (!IsKeyValid(dataKey, requireKey: true))
+        {
+            SetStatus("The encryption key must be at least 8 characters.", isError: true);
+            return;
+        }
+
+        if (string.IsNullOrEmpty(dataInput))
+        {
+            SetStatus("Enter the value to process.", isError: true);
+            return;
+        }
+
+        try
+        {
+            using IEncryption encryption = EncryptionFactory.Create(ParseDataAlgorithm(), dataKey);
+
+            if (isEncryptDirection)
+            {
+                byte[] source = Encoding.UTF8.GetBytes(dataInput);
+                byte[] destination = new byte[source.Length + 64];
+
+                int written = encryption.Apply(source, destination);
+
+                dataOutput = Convert.ToBase64String(destination, 0, written);
+                SetStatus("Encrypted locally.", isError: false);
+            }
+            else
+            {
+                byte[] source = Convert.FromBase64String(dataInput.Trim());
+                byte[] destination = new byte[source.Length + 64];
+
+                int written = encryption.Remove(source, destination);
+
+                dataOutput = Encoding.UTF8.GetString(destination, 0, written);
+                SetStatus("Decrypted locally.", isError: false);
+            }
+        }
+        catch (FormatException)
+        {
+            SetStatus("The encrypted value is not valid base64.", isError: true);
+        }
+        catch (CryptographicException exception)
+        {
+            SetStatus($"Authentication failed: {exception.Message}", isError: true);
+        }
+        catch (ArgumentException exception)
+        {
+            SetStatus(exception.Message, isError: true);
+        }
+    }
+
+    private EncryptionType ParseDataAlgorithm() => dataAlgorithm switch
+    {
+        "AES" => EncryptionType.AES,
+        "TripleDES" => EncryptionType.TripleDES,
+        "ChaCha20Poly1305" => EncryptionType.ChaCha20Poly1305,
+        "AesCcm" => EncryptionType.AesCcm,
+        "ChaCha20" => EncryptionType.ChaCha20,
+        "XOR" => EncryptionType.XOR,
+        "SHA256" => EncryptionType.SHA256,
+        _ => EncryptionType.AESGCM,
+    };
+
+    private static bool IsKeyValid(string? key, bool requireKey) => !requireKey || !string.IsNullOrEmpty(key) && key.Length >= 8;
+
+    private async Task CopyOutputAsync()
+    {
+        if (string.IsNullOrEmpty(dataOutput))
+        {
+            return;
+        }
+
+        try
+        {
+            await JS.InvokeVoidAsync("navigator.clipboard.writeText", dataOutput);
+            SetStatus("Copied to clipboard.", isError: false);
+        }
+        catch (JSException)
+        {
+            SetStatus("Clipboard access failed. Select and copy the value manually.", isError: true);
+        }
+    }
+
+    private void SetStatus(string message, bool isError)
+    {
+        statusMessage = message;
+        statusIsError = isError;
+    }
+
+    private Task ToggleRevealFileKeyAsync() => ToggleKeyRevealAsync("file", ref revealFileKey);
+
+    private Task ToggleRevealDataKeyAsync() => ToggleKeyRevealAsync("data", ref revealDataKey);
+
+    private Task ToggleKeyRevealAsync(string field, ref bool visible)
+    {
+        visible = !visible;
+        return PersistKeyRevealAsync(field, visible);
+    }
+
+    private async Task PersistKeyRevealAsync(string field, bool visible)
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("cryptorPreferences.setKeyReveal", field, visible);
+        }
+        catch (JSException)
+        {
+            // Preference persistence is best-effort; the toggle still works in-session.
+        }
+    }
+
+    private RenderFragment RevealIcon(bool visible) => @<text>
+        @if (visible)
+        {
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 3l18 18" />
+                <path d="M10.6 5.1A10.4 10.4 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.1" />
+                <path d="M6.6 6.6C3.8 8.6 2 12 2 12s3.5 7 10 7c1.9 0 3.6-.5 5.1-1.3" />
+                <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" />
+            </svg>
+        }
+        else
+        {
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z" />
+                <circle cx="12" cy="12" r="3" />
+            </svg>
+        }
+    </text>;
+
+    private void ToggleAll()
+    {
+        bool makeSelected = selectedFiles.Any(row => !row.Selected);
+
+        foreach (FileRow row in selectedFiles)
+        {
+            row.Selected = makeSelected;
+        }
+    }
+
+    private void RemoveFile(FileRow row)
+    {
+        selectedFiles.Remove(row);
+        statusMessage = string.Empty;
+        statusIsError = false;
+    }
+
+    private static string FormatSize(string path)
+    {
+        try
+        {
+            double size = new System.IO.FileInfo(path).Length;
+            int unit = 0;
+            string[] units = ["B", "KB", "MB", "GB", "TB"];
+
+            while (size >= 1024 && unit < units.Length - 1)
+            {
+                size /= 1024;
+                unit++;
+            }
+
+            return unit == 0 ? $"{size:0} B" : $"{size:0.##} {units[unit]}";
+        }
+        catch (Exception)
+        {
+            return "—";
+        }
+    }
+
+    private static string StatusClass(string status) => status switch
+    {
+        "Done" => "ok",
+        "Failed" => "error",
+        _ => "pending",
+    };
+
+    private sealed class FileRow(string path, string name, string size)
+    {
+        public string Path { get; } = path;
+        public string Name { get; } = name;
+        public string Size { get; } = size;
+        public string Status { get; set; } = "Pending";
+        public bool Selected { get; set; } = true;
+        public int Progress { get; set; }
+    }
+
+    private enum Mode
+    {
+        File,
+        Data
+    }
+}

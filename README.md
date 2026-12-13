@@ -1,124 +1,125 @@
-[![commit-activity]][commit-url]
-![repo-size]
-![downloads-shield]
-![followers]
-[![paypal-donate]][paypal-url]
-[![forks-shield]][forks-url]
-[![stars-shield]][stars-url]
-[![issues-shield]][issues-url]
-[![license-shield]][license-url]
+# Cryptor
 
-
-<!-- PROJECT LOGO -->
-<br />
 <p align="center">
-  <!--
-  <a href="https://github.com/iwan0129/Cryptor">
-    <img src="images/logo.png" alt="Logo" width="80" height="80">
-  </a>
-  -->
-  
-  <h3 align="center">Cryptor</h3>
-
-  <p align="center">
-    Tool to Encrypt/Decrypt Data and Files
-    <br />
-    <a href="https://github.com/iwan0129/Cryptor"><strong>Explore the docs »</strong></a>
-    <br />
-    <br />
-    <a href="https://github.com/iwan0129/Cryptor">View Demo</a>
-    ·
-    <a href="https://github.com/iwan0129/Cryptor/issues">Report Bug</a>
-    ·
-    <a href="https://github.com/iwan0129/Cryptor/issues">Request Feature</a>
-  </p>
+  <img src="Cryptor/Resources/Cryptor.png" alt="Cryptor logo" width="144">
 </p>
 
+<p align="center">
+  <a href="https://github.com/iwan0129/Cryptor/actions/workflows/ci.yml">
+    <img src="https://github.com/iwan0129/Cryptor/actions/workflows/ci.yml/badge.svg" alt="CI">
+  </a>
+</p>
 
-## Table of Contents
+<p align="center">
+  <strong>Encrypt and decrypt files and text, locally</strong><br>
+  A Windows desktop app for protecting files and plain text with modern, span-efficient encryption. Choose between authenticated ciphers (AES-GCM, ChaCha20-Poly1305, AES-CCM), a fast stream cipher (ChaCha20), and legacy algorithms for old files. Everything happens locally; nothing is ever sent anywhere.
+</p>
 
-* [About the Project](#about-the-project)
-  * [Built With](#built-with)
-* [Getting Started](#getting-started)
-  <!--* [Prerequisites](#prerequisites)-->
-  * [Installation](#installation)
-* [Usage](#usage)
-* [Roadmap](#roadmap)
-* [Contributing](#contributing)
-* [License](#license)
-* [Contact](#contact)
-* [Acknowledgements](#acknowledgements)
+## App preview
 
-## About The Project
+<p align="center">
+  <img src="Images/Screenshot.png" alt="Cryptor showing the Files tab with encryption settings and the selected-files list" width="1000">
+</p>
 
-<!-- [![Product Name Screen Shot][product-screenshot]](https://example.com) -->
+## Features
 
-![product-screenshot]
+- **File encryption** — encrypt or decrypt whole files from the Files tab. Add files with the picker or drag & drop them onto the window; each file appears in a grid with its own selection checkbox, status, and progress bar during the operation. Files already processed are deselected automatically when new files are added.
+- **Replace original** — optionally overwrite source files instead of writing `.encrypted`/`.decrypted` copies. The replacement is staged through a temp file, so a failed operation never leaves a partial target.
+- **Inline text encryption** — the Data tab encrypts or decrypts plain text directly, including XOR obfuscation and SHA-256 hashing for quick one-off work.
+- **Authenticated algorithms** — AES-GCM (recommended), ChaCha20-Poly1305, and AES-CCM provide integrity verification on top of confidentiality; tampered or wrong-key data fails loudly instead of decrypting to garbage.
+- **Fast stream cipher** — ChaCha20 (RFC 8439) is fast and span-friendly but provides confidentiality only.
+- **Legacy compatibility** — AES-CBC, TripleDES, XOR, and SHA-256 remain available so files encrypted with older versions stay readable.
+- **Streaming, allocation-free pipeline** — files flow through pooled 64 KiB buffers and span-based transforms; memory use stays constant regardless of file size, and authenticated ciphers are processed as one continuous record stream.
+- **Configurable buffer size** — tune the processing chunk size (default 65,536 bytes) in the settings panel.
+- **Password reveal toggle** — an eye icon inside each key field shows or hides the password; its state is remembered between uses.
+- **Local by design** — all encryption happens in-process; no network access is involved.
 
-### Built With
-C# 9.0<br>
-.NET Framework 4.7.2
+## Supported algorithms
 
-## Getting Started
+| Algorithm | Type | Integrity | Notes |
+|---|---|---|---|
+| AES-GCM | AEAD (AES) | Poly1305 tag | Recommended. Continuous stream framing. |
+| ChaCha20-Poly1305 | AEAD (stream) | Poly1305 tag | High performance without AES hardware acceleration. |
+| AES-CCM | AEAD (AES) | CBC-MAC tag | Authenticated alternative to AES-GCM. |
+| ChaCha20 | Stream cipher | None | RFC 8439; confidentiality only. |
+| AES-CBC | Block cipher | None | Legacy compatibility. |
+| TripleDES | Block cipher | None | Legacy compatibility. |
+| XOR | Obfuscation | None | Data tab only. Not secure. |
+| SHA-256 | Hash | n/a | Data tab only. One-way digest. |
 
-### Prerequisites
-* .NET 5
-* .NET Framework 4.7.2 or Higher
+## Requirements
 
-### Installation
+- Windows 10 (1809+) or Windows 11
+- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
+- WebView2 runtime (preinstalled on Windows 10/11)
 
-Clone the repo
-```sh
-git clone https://github.com/iwan0129/Cryptor.git
+## Build
+
+```bash
+# Restore NuGet packages
+dotnet restore Cryptor.slnx
+
+# Build
+dotnet build Cryptor.slnx -c Release
 ```
 
-## Usage
+## Run
 
-Work In Progress.
+```bash
+dotnet run --project Cryptor
+```
 
-## Roadmap
+## Publish
 
-See the [open issues](https://github.com/iwan0129/Cryptor/issues) for a list of proposed features (and known issues).
+```bash
+dotnet publish Cryptor/Cryptor.csproj -c Release -r win-x64 --self-contained
+```
 
-## Contributing
+## Architecture
 
-Contributions are what make the open source community such an amazing place to be learn, inspire, and create. Any contributions you make are **greatly appreciated**.
+```
+Cryptor.slnx
+├── Cryptor/                      # WPF + Blazor WebView host application (WinExe)
+│   ├── Components/
+│   │   └── Home.razor            # Tabs, file grid, drag & drop, progress, key fields
+│   ├── Interfaces/
+│   │   └── IEncryption.cs        # Span-based Apply/Remove/CreateTransform contract
+│   ├── Encryption/
+│   │   ├── AeadStreamTransform.cs     # Shared [nonce][tag][ciphertext] record framing
+│   │   ├── AESGCM.cs                  # AES-GCM (recommended)
+│   │   ├── ChaCha20Poly1305.cs        # AEAD via BCL
+│   │   ├── AesCcm.cs                  # AEAD via BCL
+│   │   ├── ChaCha20.cs                # Hand-written RFC 8439 core
+│   │   ├── AES.cs / TripleDES.cs      # Legacy block ciphers
+│   │   ├── XOR.cs / SHA256.cs         # Data-tab helpers
+│   │   └── EncryptionFactory.cs       # EncryptionType -> implementation
+│   ├── Services/
+│   │   ├── FileProcessor.cs           # Streaming file pipeline, header format, progress
+│   │   └── FileDialogService.cs       # WPF file pickers
+│   ├── Utilities/
+│   │   └── SimdUtilities.cs           # Unsafe SIMD helpers
+│   ├── wwwroot/                       # Blazor UI assets
+│   └── MainWindow.xaml(.cs)           # WPF window hosting BlazorWebView
+├── Cryptor.Tests/                # MSTest suite for the encryption core
+├── docs/
+│   └── CODEBASE.md                # Internal reference documentation
+└── Images/Screenshot.png
+```
 
-1. Fork the Project
-2. Create your Feature Branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your Changes (`git commit -m 'Add some AmazingFeature'`)
-4. Push to the Branch (`git push origin feature/AmazingFeature`)
-5. Open a Pull Request
+### Key design decisions
+
+- **Span-first contract.** Every transform operates on caller-provided buffers; no per-call heap allocations beyond what the algorithm itself needs.
+- **One framing for all AEAD ciphers.** AES-GCM, ChaCha20-Poly1305, and AES-CCM share `AeadStreamTransform`, so the record format and streaming semantics are implemented and tested once.
+- **Append-only format enum.** Encrypted files begin with an ASCII header `{int}\n` holding the algorithm id. Numeric `EncryptionType` values are persisted on disk and must never be reordered; new algorithms are appended.
+
+## Testing
+
+```bash
+dotnet test Cryptor.Tests
+```
+
+Covers round-trips for every algorithm, key rotation, SHA-256 known hash, SIMD XOR, and file-level encrypt/decrypt round-trips.
 
 ## License
 
 Distributed under the GPL-3.0 License. See `LICENSE` for more information.
-
-## Contact
-
-uzunow0129@gmail.com
-
-## Acknowledgements
-* [Img Shields](https://shields.io)
-* [Choose an Open Source License](https://choosealicense.com)
-* [GitHub Pages](https://pages.github.com)
-
-
-[contributors-shield]: https://img.shields.io/github/contributors/iwan0129/Cryptor.svg?style=for-the-badge
-[contributors-url]: https://github.com/iwan0129/Cryptor/graphs/contributors
-[forks-shield]: https://img.shields.io/github/forks/iwan0129/Cryptor.svg?style=for-the-badge
-[forks-url]: https://github.com/iwan0129/Cryptor/network/members
-[stars-shield]: https://img.shields.io/github/stars/iwan0129/Cryptor.svg?style=for-the-badge
-[stars-url]: https://github.com/iwan0129/Cryptor/stargazers
-[issues-shield]: https://img.shields.io/github/issues/iwan0129/Cryptor.svg?style=for-the-badge
-[issues-url]: https://github.com/iwan0129/Cryptor/issues
-[license-shield]: https://img.shields.io/github/license/iwan0129/Cryptor.svg?style=for-the-badge
-[license-url]: https://github.com/iwan0129/Cryptor/blob/master/LICENSE
-[product-screenshot]: Images/Screenshot.png
-[repo-size]: https://img.shields.io/github/repo-size/iwan0129/Cryptor.svg?label=repository%20size&style=for-the-badge
-[commit-activity]: https://img.shields.io/github/commit-activity/m/iwan0129/Cryptor.svg?style=for-the-badge
-[commit-url]: https://github.com/iwan0129/Cryptor/commits/master
-[followers]: https://img.shields.io/github/followers/iwan0129?style=for-the-badge
-[paypal-url]: https://paypal.me/iwan0129?locale.x=en_US
-[paypal-donate]: https://img.shields.io/badge/donate-PayPal-104098.svg?style=for-the-badge&logo=PayPal
-[downloads-shield]: https://img.shields.io/github/downloads/iwan0129/Cryptor/total.svg?style=for-the-badge
