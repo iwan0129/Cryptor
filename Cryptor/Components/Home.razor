@@ -215,7 +215,19 @@
                                         </td>
                                         <td class="file-name" title="@row.Path">@row.Name</td>
                                         <td class="file-size">@row.Size</td>
-                                        <td><span class="status-badge @StatusClass(row.Status)">@row.Status</span></td>
+                                        <td>
+                                            @if (isBusy && row.Progress > 0 && row.Progress < 100)
+                                            {
+                                                <div class="row-progress">
+                                                    <div class="progress-track mini"><div class="progress-fill" style="width:@row.Progress%"></div></div>
+                                                    <span class="row-progress-text">@row.Progress%</span>
+                                                </div>
+                                            }
+                                            else
+                                            {
+                                                <span class="status-badge @StatusClass(row.Status)">@row.Status</span>
+                                            }
+                                        </td>
                                         <td class="grid-remove-col">
                                             <button type="button" class="text-button grid-remove" @onclick="() => RemoveFile(row)"
                                                     aria-label="Remove file">✕</button>
@@ -249,7 +261,6 @@
     private string statusMessage = string.Empty;
     private bool statusIsError;
     private int progressPercent;
-    private int lastReportedPercent;
 
     // File mode state
     private string fileAlgorithm = "AESGCM";
@@ -389,7 +400,6 @@
 
         isBusy = true;
         progressPercent = 0;
-        lastReportedPercent = 0;
         statusMessage = string.Empty;
         statusIsError = false;
         cancellationTokenSource = new CancellationTokenSource();
@@ -401,27 +411,25 @@
         foreach (FileRow row in queue)
         {
             row.Status = "Pending";
+            row.Progress = 0;
         }
 
         try
         {
-            foreach (FileRow row in queue.ToList())
+            for (int index = 0; index < queue.Count; index++)
             {
+                FileRow row = queue[index];
                 cancellationTokenSource.Token.ThrowIfCancellationRequested();
                 row.Status = "Pending";
-                SetStatus($"{actionLabel} 1 of {queue.Count} — {row.Name} ({progressPercent}%)…", isError: false);
+                row.Progress = 0;
+                SetStatus($"{actionLabel} {index + 1} of {queue.Count} — {row.Name}…", isError: false);
                 StateHasChanged();
 
                 IProgress<double> progress = new Progress<double>(value =>
                 {
-                    int percent = (int)Math.Round((processed + Math.Clamp(value, 0, 1)) * 100.0 / queue.Count);
-                    if (percent == lastReportedPercent)
-                    {
-                        return;
-                    }
-
-                    lastReportedPercent = percent;
-                    progressPercent = percent;
+                    int filePercent = (int)Math.Clamp(Math.Round(value * 100.0), 0, 100);
+                    row.Progress = filePercent;
+                    progressPercent = (int)Math.Round((processed + Math.Clamp(value, 0, 1)) * 100.0 / queue.Count);
                     InvokeAsync(StateHasChanged);
                 });
 
@@ -439,6 +447,7 @@
                     }
 
                     row.Status = "Done";
+                    row.Progress = 100;
                     processed++;
                     SetStatus($"{actionLabel} {processed + 1} of {queue.Count} — {row.Name} done ({progressPercent}%)…", isError: false);
                 }
@@ -449,6 +458,7 @@
                 catch (Exception exception)
                 {
                     row.Status = "Failed";
+                    row.Progress = 100;
                     failed++;
                     firstError ??= $"{row.Name}: {exception.Message}";
                 }
@@ -692,6 +702,7 @@
         public string Size { get; } = size;
         public string Status { get; set; } = "Pending";
         public bool Selected { get; set; } = true;
+        public int Progress { get; set; }
     }
 
     private enum Mode
