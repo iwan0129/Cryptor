@@ -75,6 +75,8 @@ dotnet run --project Cryptor
 dotnet publish Cryptor/Cryptor.csproj -c Release -r win-x64 --self-contained
 ```
 
+The publish output is a single self-contained executable (`Cryptor.exe`) with all content bundled inside it.
+
 ## Architecture
 
 ```
