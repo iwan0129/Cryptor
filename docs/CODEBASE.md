@@ -36,7 +36,8 @@ Cryptor/                              # WPF + Blazor host application (WinExe)
 ├── Interfaces/                          #   IEncryption contract
 ├── Services/                            #   FileProcessor (file pipeline), FileDialogService
 ├── Utilities/                           #   SimdUtilities (unsafe SIMD helpers)
-├── wwwroot/ + Resources/                #   web assets and window resources
+├── Scripts/app.ts + wwwroot/ + Resources/ # web script (TypeScript, compiled
+│                                          # to wwwroot/app.js) and resources
 └── App.xaml.cs, MainWindow.xaml.cs      #   WPF bootstrap
 
 Cryptor.Tests/                         # xUnit test suite for the encryption core
@@ -213,7 +214,9 @@ holds the unsafe SIMD helpers used by checksum-style operations.
 ## 8. Build, run, test
 
 ```sh
-# Restore + build
+# Restore + build (the build also compiles Scripts/app.ts -> wwwroot/app.js
+# via the BuildTypeScript MSBuild target; run npm install in Cryptor first,
+# or let Install-TypeScript.ps1 do it)
 dotnet build Cryptor.slnx -c Release
 
 # Run the desktop app

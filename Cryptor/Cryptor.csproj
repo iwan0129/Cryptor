@@ -27,4 +27,21 @@
     <Resource Include="Resources\Cryptor.ico" />
     <Resource Include="Resources\Cryptor.png" />
   </ItemGroup>
+
+  <ItemGroup>
+    <Content Update="package.json;package-lock.json;tsconfig.json">
+      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+      <CopyToPublishDirectory>Never</CopyToPublishDirectory>
+    </Content>
+  </ItemGroup>
+
+  <Target Name="BuildTypeScript" BeforeTargets="PrepareForBuild" Condition="'$(DesignTimeBuild)' != 'true' AND '$(OS)' == 'Windows_NT'">
+    <PropertyGroup>
+      <TypeScriptProjectDir>$(MSBuildProjectDirectory)</TypeScriptProjectDir>
+      <TscPath>$(TypeScriptProjectDir)\node_modules\typescript\bin\tsc</TscPath>
+      <NodePath>C:\Program Files\nodejs\node.exe</NodePath>
+    </PropertyGroup>
+    <Exec Condition="!Exists('$(TscPath)')" Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(TypeScriptProjectDir)\Install-TypeScript.ps1&quot;" WorkingDirectory="$(TypeScriptProjectDir)" ContinueOnError="true" />
+    <Exec Condition="Exists('$(TscPath)')" Command="&quot;$(NodePath)&quot; &quot;$(TscPath)&quot; -p &quot;$(TypeScriptProjectDir)\tsconfig.json&quot;" WorkingDirectory="$(TypeScriptProjectDir)" ContinueOnError="true" />
+  </Target>
 </Project>

@@ -27,6 +27,25 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+          cache-dependency-path: Cryptor/package-lock.json
+
+      - name: Install TypeScript dependencies
+        run: npm ci
+        working-directory: Cryptor
+
+      - name: Build TypeScript
+        run: npm run build
+        working-directory: Cryptor
+
+      - name: Typecheck TypeScript
+        run: npm run typecheck
+        working-directory: Cryptor
+
       - name: Restore
         run: dotnet restore Cryptor.slnx
 

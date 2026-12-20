@@ -1,18 +1,22 @@
+"use strict";
 const dataAlgorithmStorageKey = "cryptor.data-algorithm";
 const fileBufferSizeStorageKey = "cryptor.file-buffer-size";
-const keyRevealStorageKey = field => `cryptor.key-reveal.${field}`;
-
+const keyRevealStorageKey = (field) => `cryptor.key-reveal.${field}`;
 window.cryptorPreferences = {
     getDataAlgorithm: () => localStorage.getItem(dataAlgorithmStorageKey) ?? "AESGCM",
-    setDataAlgorithm: algorithm => localStorage.setItem(dataAlgorithmStorageKey, algorithm),
+    setDataAlgorithm: (algorithm) => localStorage.setItem(dataAlgorithmStorageKey, algorithm),
     getFileBufferSize: () => Number(localStorage.getItem(fileBufferSizeStorageKey)) || 65536,
-    setFileBufferSize: size => localStorage.setItem(fileBufferSizeStorageKey, String(size)),
-    getKeyReveal: field => localStorage.getItem(keyRevealStorageKey(field)) === "1",
-    setKeyReveal: (field, visible) => visible
-        ? localStorage.setItem(keyRevealStorageKey(field), "1")
-        : localStorage.removeItem(keyRevealStorageKey(field))
+    setFileBufferSize: (size) => localStorage.setItem(fileBufferSizeStorageKey, String(size)),
+    getKeyReveal: (field) => localStorage.getItem(keyRevealStorageKey(field)) === "1",
+    setKeyReveal: (field, visible) => {
+        if (visible) {
+            localStorage.setItem(keyRevealStorageKey(field), "1");
+        }
+        else {
+            localStorage.removeItem(keyRevealStorageKey(field));
+        }
+    }
 };
-
 window.cryptorDropFiles = (() => {
     // Keep every pending waitForPaths promise so overlapping drops all resolve
     // on the next host reply instead of replacing each other.
@@ -29,44 +33,41 @@ window.cryptorDropFiles = (() => {
         hostReplies: 0,
         hostPaths: 0
     };
-
-    document.addEventListener("dragover", event => {
+    document.addEventListener("dragover", (event) => {
         if (event.dataTransfer && [...event.dataTransfer.types].includes("Files")) {
             event.preventDefault();
             event.dataTransfer.dropEffect = "copy";
         }
     });
-
-    document.addEventListener("drop", event => {
+    document.addEventListener("drop", (event) => {
         diagnostics.dropFired = true;
         if (!event.dataTransfer || ![...event.dataTransfer.types].includes("Files")) {
             return;
         }
-
         event.preventDefault();
-
         // The page never learns the absolute paths of dropped files; hand the
         // File objects to the WebView2 host, which resolves their paths natively.
-        const bridge = window.chrome && window.chrome.webview;
+        const bridge = window.chrome?.webview;
         const files = [...event.dataTransfer.files];
         diagnostics.fileCount = files.length;
         if (bridge && typeof bridge.postMessageWithAdditionalObjects === "function" && files.length > 0) {
             try {
                 bridge.postMessageWithAdditionalObjects("cryptor-file-drop", files);
                 diagnostics.posted = true;
-            } catch (error) {
+            }
+            catch (error) {
                 diagnostics.postError = String(error);
                 console.error("cryptor drop: postMessageWithAdditionalObjects failed", error);
             }
         }
     });
-
-    if (window.chrome && window.chrome.webview) {
-        window.chrome.webview.addEventListener("message", event => {
-            if (event.data && event.data.type === "cryptor-file-drop" && Array.isArray(event.data.paths)) {
+    if (window.chrome?.webview) {
+        window.chrome.webview.addEventListener("message", (event) => {
+            const data = event.data;
+            if (data && data.type === "cryptor-file-drop" && Array.isArray(data.paths)) {
                 diagnostics.hostReplies++;
-                diagnostics.hostPaths += event.data.paths.length;
-                receivedPaths.push(...event.data.paths);
+                diagnostics.hostPaths += data.paths.length;
+                receivedPaths.push(...data.paths);
                 if (waiters.length > 0) {
                     const paths = receivedPaths.splice(0);
                     const pending = waiters.splice(0);
@@ -75,10 +76,9 @@ window.cryptorDropFiles = (() => {
             }
         });
     }
-
     return {
         // Resolves with the dropped file paths; buffered paths count too.
-        waitForPaths: timeoutMs => new Promise(resolve => {
+        waitForPaths: (timeoutMs) => new Promise(resolve => {
             if (receivedPaths.length > 0) {
                 resolve(receivedPaths.splice(0));
                 return;

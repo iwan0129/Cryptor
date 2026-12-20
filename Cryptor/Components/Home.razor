@@ -85,7 +85,7 @@
                 </div>
 
                 <div class="result-actions">
-                    <button class="secondary-button" @onclick="ChooseFiles">
+                    <button class="secondary-button" @onclick="ChooseFilesAsync">
                         <span aria-hidden="true">＋</span> Add files
                     </button>
                     <button class="primary-button" disabled="@(selectedFiles.Count(row => row.Selected) == 0 || isBusy)" @onclick="ProcessFilesAsync">
@@ -339,10 +339,15 @@
         statusIsError = false;
     }
 
-    private void ChooseFiles()
+    private async Task ChooseFilesAsync()
     {
         string filter = "All files|*.*|Encrypted files|*.encrypted;*.cryptor-tmp";
 
+        // Yield before showing the native dialog: opening it synchronously
+        // inside a Blazor event handler makes WebView2 reenter its message
+        // loop and can abort the process after the dialog stays open for a
+        // while (MicrosoftEdge/WebView2Feedback#4648).
+        await Task.Yield();
         AddFiles(FileDialogService.PickFiles("Select files to process", filter));
     }
 
